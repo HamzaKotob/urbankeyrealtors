@@ -176,7 +176,11 @@ export function PropertyForm({ p, images, countries, cities, error }: { p?: Prop
             <label class="f"><span>City</span>
               <select name="city_id" data-city>
                 <option value="">Choose</option>
-                {cities.map((c) => <option value={String(c.id)} data-country={c.country_id} selected={v.city_id === c.id}>{c.name}</option>)}
+                {countries.map((co) => (
+                  <optgroup label={co.name} data-country={co.id}>
+                    {cities.filter((c) => c.country_id === co.id).map((c) => <option value={String(c.id)} data-country={c.country_id} selected={v.city_id === c.id}>{c.name}</option>)}
+                  </optgroup>
+                ))}
               </select>
             </label>
             <label class="f"><span>Neighbourhood</span><input name="neighborhood" value={v.neighborhood || ''} /></label>

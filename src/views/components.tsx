@@ -50,8 +50,12 @@ export function SearchPanel({ f, countries, cities, compact = false }: { f: Prop
           <span>City</span>
           <select name="city" data-city>
             <option value="">Any city</option>
-            {cities.map((c) => (
-              <option value={String(c.id)} data-country={c.country_id} selected={f.city === String(c.id)} hidden={countryId != null && c.country_id !== countryId}>{c.name}</option>
+            {countries.map((co) => (
+              <optgroup label={co.name} data-country={co.id} hidden={countryId != null && co.id !== countryId}>
+                {cities.filter((c) => c.country_id === co.id).map((c) => (
+                  <option value={String(c.id)} data-country={c.country_id} selected={f.city === String(c.id)} hidden={countryId != null && c.country_id !== countryId}>{c.name}</option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </label>

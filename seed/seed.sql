@@ -133,3 +133,75 @@ INSERT INTO faqs (question, answer, sort) VALUES
  ('How fast can I book a viewing?','Usually within two working days. Send us a message or a WhatsApp with the listing you like.',3),
  ('Do you handle commercial property?','Yes: offices, shops, showrooms, warehouses and land, for sale and for rent.',4),
  ('Which areas do you cover?','Lebanon, Cyprus and the UAE. Ask us about off-market listings that are not on the website.',5);
+
+-- Main cities and areas for the three markets. Safe to re-run: existing cities are kept.
+
+INSERT OR IGNORE INTO cities (country_id, name)
+SELECT c.id, v.column1 FROM countries c, (VALUES
+  ('Beirut'),
+  ('Achrafieh'),
+  ('Hamra'),
+  ('Verdun'),
+  ('Jounieh'),
+  ('Kaslik'),
+  ('Dbayeh'),
+  ('Antelias'),
+  ('Jal El Dib'),
+  ('Zalka'),
+  ('Sin El Fil'),
+  ('Hazmieh'),
+  ('Baabda'),
+  ('Mansourieh'),
+  ('Rabieh'),
+  ('Naccache'),
+  ('Beit Mery'),
+  ('Broummana'),
+  ('Bikfaya'),
+  ('Ajaltoun'),
+  ('Faqra'),
+  ('Faraya'),
+  ('Kfardebian'),
+  ('Byblos'),
+  ('Batroun'),
+  ('Tripoli'),
+  ('Ehden'),
+  ('Aley'),
+  ('Bhamdoun'),
+  ('Sidon'),
+  ('Tyre'),
+  ('Zahle'),
+  ('Chouf'),
+  ('Damour')
+) v WHERE c.slug = 'lebanon';
+
+INSERT OR IGNORE INTO cities (country_id, name)
+SELECT c.id, v.column1 FROM countries c, (VALUES
+  ('Limassol'),
+  ('Paphos'),
+  ('Larnaca'),
+  ('Nicosia'),
+  ('Ayia Napa'),
+  ('Protaras'),
+  ('Paralimni'),
+  ('Germasogeia'),
+  ('Peyia'),
+  ('Coral Bay'),
+  ('Tala'),
+  ('Kissonerga'),
+  ('Polis'),
+  ('Pissouri'),
+  ('Oroklini'),
+  ('Strovolos')
+) v WHERE c.slug = 'cyprus';
+
+INSERT OR IGNORE INTO cities (country_id, name)
+SELECT c.id, v.column1 FROM countries c, (VALUES
+  ('Dubai'),
+  ('Abu Dhabi'),
+  ('Sharjah'),
+  ('Ajman'),
+  ('Ras Al Khaimah'),
+  ('Fujairah'),
+  ('Umm Al Quwain'),
+  ('Al Ain')
+) v WHERE c.slug = 'uae';

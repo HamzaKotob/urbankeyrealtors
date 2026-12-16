@@ -11,6 +11,7 @@ document.querySelectorAll('[data-search]').forEach((form) => {
       o.hidden = !show;
       if (!show && o.selected) city.value = '';
     }
+    for (const g of city.querySelectorAll('optgroup')) g.hidden = !!id && g.dataset.country !== id;
   };
   country.addEventListener('change', sync);
   sync();

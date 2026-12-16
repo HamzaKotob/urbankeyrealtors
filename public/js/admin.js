@@ -25,6 +25,7 @@ if (country && city) {
       o.hidden = !show;
       if (!show && o.selected) city.value = '';
     }
+    for (const g of city.querySelectorAll('optgroup')) g.hidden = !!country.value && g.dataset.country !== country.value;
   };
   country.addEventListener('change', sync);
   sync();
