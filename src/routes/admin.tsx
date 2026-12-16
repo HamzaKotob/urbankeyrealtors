@@ -5,6 +5,7 @@ import { checkCredentials, endSession, isLoggedIn, requireAdmin, startSession } 
 import {
   getCities, getCountries, getFaqs, getImages, getInquiries, getPropertyById, getServices, getSettings, searchProperties, slugify, uniqueSlug,
 } from '../lib/db';
+import { deleteMedia, isStoredKey, putMedia } from '../lib/media';
 import { AdminLayout, LoginPage } from '../views/admin/layout';
 import { ContentPage, InquiriesPage, LocationsPage, Overview, PropertiesList, PropertyForm, SettingsPage } from '../views/admin/pages';
 
@@ -16,20 +17,6 @@ const intOrNull = (v: unknown) => {
   const s = str(v);
   return s !== '' && /^\d+$/.test(s) ? Number(s) : null;
 };
-const MAX_UPLOAD = 10 * 1024 * 1024;
-const IMAGE_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif', 'image/gif': 'gif' };
-
-async function uploadImage(env: Env, file: File, prefix: string) {
-  const ext = IMAGE_TYPES[file.type];
-  if (!ext || file.size === 0 || file.size > MAX_UPLOAD) return null;
-  const key = `${prefix}/${crypto.randomUUID()}.${ext}`;
-  await env.MEDIA.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type } });
-  return key;
-}
-
-function isR2Key(src: string) {
-  return !!src && !/^https?:\/\//.test(src) && !src.startsWith('/');
-}
 
 async function page(c: C, title: string, body: unknown) {
   const [s, n] = await Promise.all([
@@ -144,7 +131,7 @@ async function saveImages(c: C, propertyId: number, b: Record<string, unknown>) 
   // Removals
   const del = ([] as unknown[]).concat(b.delete_image ?? []).map((v) => Number(v)).filter(Boolean);
   for (const img of existing.filter((i) => del.includes(i.id))) {
-    if (isR2Key(img.src)) await c.env.MEDIA.delete(img.src);
+    if (isStoredKey(img.src)) await deleteMedia(c.env.DB, img.src);
     await db.prepare('DELETE FROM property_images WHERE id = ? AND property_id = ?').bind(img.id, propertyId).run();
   }
   // Re-order
@@ -156,7 +143,7 @@ async function saveImages(c: C, propertyId: number, b: Record<string, unknown>) 
   const files = ([] as unknown[]).concat(b.photos ?? []).filter((f): f is File => f instanceof File && f.size > 0);
   const added: string[] = [];
   for (const f of files.slice(0, 30)) {
-    const key = await uploadImage(c.env, f, `properties/${propertyId}`);
+    const key = await putMedia(c.env.DB, f, `properties/${propertyId}`);
     if (key) added.push(key);
   }
   for (const url of str(b.image_urls).split('\n').map((u) => u.trim()).filter((u) => /^https:\/\/\S+$/.test(u))) added.push(url);
@@ -210,7 +197,7 @@ adminRoutes.post('/properties/:id{[0-9]+}/toggle', async (c) => {
 adminRoutes.post('/properties/:id{[0-9]+}/delete', async (c) => {
   const id = Number(c.req.param('id'));
   const images = await getImages(c.env.DB, id);
-  for (const i of images) if (isR2Key(i.src)) await c.env.MEDIA.delete(i.src);
+  for (const i of images) if (isStoredKey(i.src)) await deleteMedia(c.env.DB, i.src);
   await c.env.DB.batch([
     c.env.DB.prepare('DELETE FROM property_images WHERE property_id = ?').bind(id),
     c.env.DB.prepare('UPDATE inquiries SET property_id = NULL WHERE property_id = ?').bind(id),
@@ -285,10 +272,10 @@ adminRoutes.post('/locations/country/:id{[0-9]+}', async (c) => {
   if (RESERVED.has(slug)) slug = `${slug}-property`;
   let image = str(b.image, 1000);
   if (b.photo instanceof File && b.photo.size > 0) {
-    const key = await uploadImage(c.env, b.photo, 'countries');
+    const key = await putMedia(c.env.DB, b.photo, 'countries');
     if (key) image = key;
   }
-  if (isR2Key(current.image) && current.image !== image) await c.env.MEDIA.delete(current.image);
+  if (isStoredKey(current.image) && current.image !== image) await deleteMedia(c.env.DB, current.image);
   await c.env.DB.prepare('UPDATE countries SET name = ?, slug = ?, blurb = ?, image = ?, sort = ? WHERE id = ?')
     .bind(str(b.name, 80) || 'Country', slug, str(b.blurb, 300), image, intOrNull(b.sort) ?? 0, id).run();
   return c.redirect('/admin/locations?saved=1', 303);
@@ -347,7 +334,9 @@ adminRoutes.post('/settings', async (c) => {
     stmts.push(c.env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, val));
   }
   if (b.hero_photo instanceof File && b.hero_photo.size > 0) {
-    const key = await uploadImage(c.env, b.hero_photo, 'site');
+    const key = await putMedia(c.env.DB, b.hero_photo, 'site');
+    const old = (await getSettings(c.env.DB)).hero_image || '';
+    if (key && isStoredKey(old)) await deleteMedia(c.env.DB, old);
     if (key) stmts.push(c.env.DB.prepare("INSERT INTO settings (key, value) VALUES ('hero_image', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(key));
   }
   if (stmts.length) await c.env.DB.batch(stmts);

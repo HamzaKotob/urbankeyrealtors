@@ -1,6 +1,5 @@
 export type Env = {
   DB: D1Database;
-  MEDIA: R2Bucket;
   ASSETS: Fetcher;
   ADMIN_EMAIL: string;
   ADMIN_PASSWORD: string;

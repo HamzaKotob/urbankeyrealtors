@@ -3,8 +3,8 @@
 A real estate agency website with an admin dashboard, built to run entirely on Cloudflare:
 
 - **Cloudflare Workers** runs the site (server-rendered pages, fast and SEO-friendly).
-- **D1** (Cloudflare's SQL database) stores listings, enquiries, locations and site content.
-- **R2** (Cloudflare's file storage) stores the photos you upload.
+- **D1** (Cloudflare's SQL database) stores listings, enquiries, locations, site content and the photos you upload.
+  Photos are shrunk in the browser before upload (max 2000 px, JPEG) and cached at Cloudflare's edge, so the free 5 GB database holds several thousand photos.
 
 ## What's included
 
@@ -33,7 +33,6 @@ npm install
 npx wrangler login                       # opens the browser to sign in to Cloudflare
 
 npx wrangler d1 create urbankey-db       # copy the printed database_id into wrangler.jsonc
-npx wrangler r2 bucket create urbankey-media
 
 npm run db:migrate                       # creates the tables
 npm run db:seed                          # optional: sample listings and text (edit them later in the dashboard)
@@ -65,11 +64,11 @@ npm run dev                              # http://localhost:8787, dashboard at /
 ## Project layout
 
 ```
-src/index.tsx            app entry, photo serving from R2, 404 page
+src/index.tsx            app entry, photo serving, 404 page
 src/routes/public.tsx    public pages and form handling
 src/routes/admin.tsx     dashboard pages and actions
 src/views/               page templates (public and admin)
-src/lib/                 database queries, login, formatting
+src/lib/                 database queries, photo storage, login, formatting
 public/                  CSS, JavaScript, logo
 migrations/              database tables
 seed/seed.sql            sample content

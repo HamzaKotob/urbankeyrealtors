@@ -3,21 +3,25 @@ import type { Env } from './lib/types';
 import { publicRoutes } from './routes/public';
 import { adminRoutes } from './routes/admin';
 import { getSettings, getCountries } from './lib/db';
+import { getMedia } from './lib/media';
 import { Layout } from './views/layout';
 import { NotFoundPage } from './views/public';
 
 const app = new Hono<{ Bindings: Env }>();
 
-// Uploaded images stored in R2.
+// Uploaded photos stored in D1. Keys are unique, so browsers and Cloudflare's edge can cache them forever.
 app.get('/media/*', async (c) => {
   const key = decodeURIComponent(c.req.path.slice('/media/'.length));
-  const obj = await c.env.MEDIA.get(key);
-  if (!obj) return c.notFound();
-  const headers = new Headers();
-  obj.writeHttpMetadata(headers);
-  headers.set('etag', obj.httpEtag);
-  headers.set('cache-control', 'public, max-age=31536000, immutable');
-  return new Response(obj.body, { headers });
+  const cache = caches.default;
+  const hit = await cache.match(c.req.raw);
+  if (hit) return hit;
+  const file = await getMedia(c.env.DB, key);
+  if (!file) return c.notFound();
+  const res = new Response(file.body, {
+    headers: { 'content-type': file.contentType, 'cache-control': 'public, max-age=31536000, immutable' },
+  });
+  c.executionCtx.waitUntil(cache.put(c.req.raw, res.clone()));
+  return res;
 });
 
 app.route('/admin', adminRoutes);

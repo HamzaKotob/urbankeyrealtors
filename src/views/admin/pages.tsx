@@ -199,7 +199,7 @@ export function PropertyForm({ p, images, countries, cities, error }: { p?: Prop
           <label class="f f-wide drop">
             <span>Upload photos</span>
             <input type="file" name="photos" accept="image/jpeg,image/png,image/webp,image/avif" multiple data-preview />
-            <small>JPG, PNG or WebP, up to 10 MB each. The first photo becomes the cover if none is set.</small>
+            <small>JPG, PNG or WebP, resized automatically. The first photo becomes the cover if none is set.</small>
             <div class="preview" data-preview-out></div>
           </label>
           <label class="f f-wide"><span>Or add photo links (one per line)</span><textarea name="image_urls" rows={2} placeholder="https://..."></textarea></label>

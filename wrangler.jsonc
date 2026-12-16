@@ -14,9 +14,6 @@
       "migrations_dir": "migrations"
     }
   ],
-  "r2_buckets": [
-    { "binding": "MEDIA", "bucket_name": "urbankey-media" }
-  ],
   "vars": {
     "ADMIN_EMAIL": "admin@example.com"
   }

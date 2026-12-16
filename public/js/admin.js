@@ -36,7 +36,7 @@ document.querySelectorAll('[data-preview]').forEach((input) => {
   input.addEventListener('change', () => {
     out.innerHTML = '';
     for (const file of input.files) {
-      if (file.size > 10 * 1024 * 1024) { alert(`${file.name} is larger than 10 MB and will be skipped.`); continue; }
+      if (file.size > 25 * 1024 * 1024) { alert(`${file.name} is larger than 25 MB and will be skipped.`); continue; }
       const img = document.createElement('img');
       img.src = URL.createObjectURL(file);
       out.appendChild(img);
@@ -56,4 +56,47 @@ document.querySelectorAll('details[data-inq]').forEach((d) => {
   };
   d.addEventListener('toggle', ping);
   ping();
+});
+
+// Shrink photos in the browser before upload (max 2000 px, JPEG ~80%),
+// so they upload fast and fit comfortably in the database.
+const MAX_SIDE = 2000;
+async function shrink(file) {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+    if (scale === 1 && file.size < 900 * 1024) return file;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.8));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch {
+    return file;
+  }
+}
+document.querySelectorAll('form').forEach((form) => {
+  const inputs = [...form.querySelectorAll('input[type=file]')];
+  if (!inputs.length) return;
+  let ready = false;
+  form.addEventListener('submit', async (e) => {
+    if (ready || !inputs.some((i) => i.files.length)) return;
+    e.preventDefault();
+    const btn = form.querySelector('button[type=submit], button:not([type])');
+    if (btn) { btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = 'Preparing photos…'; }
+    for (const input of inputs) {
+      const dt = new DataTransfer();
+      for (const f of input.files) dt.items.add(await shrink(f));
+      input.files = dt.files;
+    }
+    ready = true;
+    if (btn) { btn.disabled = false; btn.textContent = btn.dataset.label; }
+    form.requestSubmit ? form.requestSubmit(btn || undefined) : form.submit();
+  });
 });
