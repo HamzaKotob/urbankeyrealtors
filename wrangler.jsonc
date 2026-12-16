@@ -9,13 +9,12 @@
     {
       "binding": "DB",
       "database_name": "urbankey-db",
-      // Replace with the id printed by: npx wrangler d1 create urbankey-db
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "01c82fe6-85b8-46bf-a964-40bf483b3fe8",
       "migrations_dir": "migrations"
     }
   ],
   "vars": {
-    "ADMIN_EMAIL": "admin@example.com"
+    "ADMIN_EMAIL": "hamza.kotob@outlook.com"
   }
   // Secrets (set with `npx wrangler secret put NAME`):
   //   ADMIN_PASSWORD  - password for /admin
