@@ -10,7 +10,7 @@ import { AboutPage, ContactPage, GalleryPage, HomePage, ListPropertyPage, Listin
 
 export const publicRoutes = new Hono<{ Bindings: Env }>();
 
-const FILTER_KEYS: (keyof PropertyFilters)[] = ['purpose', 'status', 'rent_term', 'category', 'type', 'country', 'city', 'min', 'max', 'beds', 'q', 'sort', 'page'];
+const FILTER_KEYS: (keyof PropertyFilters)[] = ['purpose', 'term', 'status', 'rent_term', 'category', 'type', 'country', 'city', 'min', 'max', 'beds', 'q', 'sort', 'page'];
 
 function readFilters(url: string): PropertyFilters {
   const sp = new URL(url).searchParams;
@@ -50,10 +50,10 @@ publicRoutes.get('/', async (c) => {
 publicRoutes.get('/properties', async (c) => {
   const f = readFilters(c.req.url);
   const [{ s, countries }, cities, result] = await Promise.all([base(c.env), getCities(c.env.DB), searchProperties(c.env.DB, f)]);
-  const heading = f.purpose === 'sale' ? 'Properties for sale' : f.purpose === 'rent' ? 'Properties for rent' : f.status === 'offplan' ? 'Off-plan projects' : 'Find your next property';
+  const heading = f.purpose === 'sale' ? 'Properties for sale' : f.purpose === 'rent' ? 'Properties for rent' : f.status === 'offplan' || f.term === 'offplan' ? 'Off-plan projects' : 'Find your next property';
   return c.html(
     <Layout s={s} countries={countries} path="/properties" title={heading}>
-      <ListingsPage s={s} f={f} result={result} countries={countries} cities={cities} heading={heading} intro="Filter by buying or renting, type, country, city, price and bedrooms." />
+      <ListingsPage s={s} f={f} result={result} countries={countries} cities={cities} heading={heading} intro="Filter by buying or renting, ready or off-plan, monthly or yearly rent, residential or commercial, country, city, price and bedrooms." />
     </Layout>,
   );
 });

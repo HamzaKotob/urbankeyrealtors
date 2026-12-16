@@ -297,3 +297,12 @@ p { margin: 0 0 1em; }
 .hero .hero-inner { max-width: none; }
 .hero-inner > * { max-width: 760px; }
 .hero .lede { text-shadow: 0 1px 12px rgba(0, 0, 0, .35); }
+
+/* Hero search: 8 filters in two rows of four */
+@media (min-width: 900px) {
+  .search-compact .search-grid { grid-template-columns: repeat(4, 1fr); }
+}
+@media (min-width: 761px) {
+  .listings-layout .search-grid { grid-template-columns: 1fr 1fr; }
+  .listings-layout .search-grid .field:not(:has(input)) { grid-column: 1 / -1; }
+}

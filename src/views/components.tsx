@@ -30,6 +30,7 @@ export function PropertyCard({ p, s }: { p: Property; s: Settings }) {
 
 export function SearchPanel({ f, countries, cities, compact = false }: { f: PropertyFilters; countries: Country[]; cities: City[]; compact?: boolean }) {
   const countryId = countries.find((c) => c.slug === f.country)?.id;
+  const term = f.term || f.status || f.rent_term || '';
   return (
     <form class={`search ${compact ? 'search-compact' : ''}`} action="/properties" method="get" data-search>
       <div class="seg" role="radiogroup" aria-label="I want to">
@@ -68,26 +69,24 @@ export function SearchPanel({ f, countries, cities, compact = false }: { f: Prop
             {[1, 2, 3, 4, 5].map((n) => <option value={String(n)} selected={f.beds === String(n)}>{n}+</option>)}
           </select>
         </label>
-        {!compact && (
-          <>
-            <label class="field">
-              <span>Category</span>
-              <select name="category">
-                <option value="">Residential or commercial</option>
-                <option value="residential" selected={f.category === 'residential'}>Residential</option>
-                <option value="commercial" selected={f.category === 'commercial'}>Commercial</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>Status</span>
-              <select name="status">
-                <option value="">Any</option>
-                <option value="ready" selected={f.status === 'ready'}>Ready</option>
-                <option value="offplan" selected={f.status === 'offplan'}>Off-plan</option>
-              </select>
-            </label>
-          </>
-        )}
+        <label class="field">
+          <span>Status / term</span>
+          <select name="term">
+            <option value="">Any</option>
+            <option value="ready" selected={term === 'ready'}>Ready</option>
+            <option value="offplan" selected={term === 'offplan'}>Off-plan</option>
+            <option value="monthly" selected={term === 'monthly'}>Monthly rent</option>
+            <option value="yearly" selected={term === 'yearly'}>Yearly rent</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Category</span>
+          <select name="category">
+            <option value="">Residential or commercial</option>
+            <option value="residential" selected={f.category === 'residential'}>Residential</option>
+            <option value="commercial" selected={f.category === 'commercial'}>Commercial</option>
+          </select>
+        </label>
         <label class="field">
           <span>Min price (USD)</span>
           <input type="number" name="min" min="0" step="1000" inputmode="numeric" placeholder="No min" value={f.min || ''} />

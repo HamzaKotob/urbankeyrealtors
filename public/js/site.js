@@ -14,6 +14,19 @@ document.querySelectorAll('[data-search]').forEach((form) => {
   };
   country.addEventListener('change', sync);
   sync();
+  // Keep "Buy / Rent" and "Status / term" consistent.
+  const term = form.querySelector('select[name=term]');
+  const radios = [...form.querySelectorAll('input[name=purpose]')];
+  const setPurpose = (v) => { const r = radios.find((x) => x.value === v); if (r) r.checked = true; };
+  term?.addEventListener('change', () => {
+    if (term.value === 'monthly' || term.value === 'yearly') setPurpose('rent');
+    if (term.value === 'offplan') setPurpose('sale');
+  });
+  radios.forEach((r) => r.addEventListener('change', () => {
+    if (!term) return;
+    if (r.value === 'sale' && (term.value === 'monthly' || term.value === 'yearly')) term.value = '';
+    if (r.value === 'rent' && term.value === 'offplan') term.value = '';
+  }));
   // Drop empty fields so result URLs stay clean.
   form.addEventListener('submit', () => {
     form.querySelectorAll('input, select').forEach((el) => { if (!el.value && el.name) el.disabled = true; });

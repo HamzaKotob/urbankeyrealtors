@@ -32,6 +32,7 @@ export type PropertyFilters = {
   purpose?: string;
   status?: string;
   rent_term?: string;
+  term?: string; // combined: ready | offplan | monthly | yearly
   category?: string;
   type?: string;
   country?: string; // slug
@@ -49,8 +50,10 @@ export async function searchProperties(db: D1Database, f: PropertyFilters, opts:
   const args: unknown[] = [];
   if (!opts.includeUnpublished) where.push('p.published = 1');
   if (f.purpose === 'sale' || f.purpose === 'rent') { where.push('p.purpose = ?'); args.push(f.purpose); }
+  if (f.term === 'ready' || f.term === 'offplan') { f = { ...f, status: f.term }; }
+  if (f.term === 'monthly' || f.term === 'yearly') { f = { ...f, rent_term: f.term }; }
   if (f.status === 'ready' || f.status === 'offplan') { where.push('p.status = ?'); args.push(f.status); }
-  if (f.rent_term === 'monthly' || f.rent_term === 'yearly') { where.push('p.rent_term = ?'); args.push(f.rent_term); }
+  if (f.rent_term === 'monthly' || f.rent_term === 'yearly') { where.push("p.purpose = 'rent' AND p.rent_term = ?"); args.push(f.rent_term); }
   if (f.category === 'residential' || f.category === 'commercial') { where.push('p.category = ?'); args.push(f.category); }
   if (f.type) { where.push('p.type = ?'); args.push(f.type); }
   if (f.country) { where.push('c.slug = ?'); args.push(f.country); }
