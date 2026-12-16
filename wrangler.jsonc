@@ -14,7 +14,7 @@
     }
   ],
   "vars": {
-    "ADMIN_EMAIL": "hamza.kotob@outlook.com"
+    "ADMIN_EMAIL": "urbankey"
   }
   // Secrets (set with `npx wrangler secret put NAME`):
   //   ADMIN_PASSWORD  - password for /admin

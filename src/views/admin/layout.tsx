@@ -73,7 +73,7 @@ export function LoginPage({ siteName, error, configured }: { siteName: string; e
           <p class="muted">Sign in to manage listings and enquiries.</p>
           {!configured && <p class="alert">The admin password is not set yet. Add ADMIN_PASSWORD and SESSION_SECRET as secrets (see the README).</p>}
           {error && <p class="alert">{error}</p>}
-          <label class="f"><span>Email</span><input type="email" name="email" required autocomplete="username" /></label>
+          <label class="f"><span>Username</span><input type="text" name="email" required autocomplete="username" autocapitalize="none" /></label>
           <label class="f"><span>Password</span><input type="password" name="password" required autocomplete="current-password" /></label>
           <button class="b b-primary b-block" type="submit">Sign in</button>
         </form>

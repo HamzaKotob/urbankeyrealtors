@@ -46,7 +46,7 @@ adminRoutes.post('/login', async (c) => {
   }
   await new Promise((r) => setTimeout(r, 600)); // slow down guessing
   const s = await getSettings(c.env.DB);
-  return c.html(<LoginPage siteName={s.site_name || 'Admin'} error="That email and password did not match." configured={!!(c.env.ADMIN_PASSWORD && c.env.SESSION_SECRET)} />, 401);
+  return c.html(<LoginPage siteName={s.site_name || 'Admin'} error="That username and password did not match." configured={!!(c.env.ADMIN_PASSWORD && c.env.SESSION_SECRET)} />, 401);
 });
 
 adminRoutes.post('/logout', (c) => {

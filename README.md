@@ -41,7 +41,7 @@ npx wrangler secret put ADMIN_PASSWORD   # the dashboard password
 npx wrangler secret put SESSION_SECRET   # any long random string, e.g. from: openssl rand -hex 32
 ```
 
-Then open `wrangler.jsonc` and set `ADMIN_EMAIL` to the email you will sign in with, and deploy:
+Then open `wrangler.jsonc` and set `ADMIN_EMAIL` to the username (or email) you will sign in with, and deploy:
 
 ```bash
 npm run deploy
