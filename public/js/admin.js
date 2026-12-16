@@ -180,3 +180,41 @@ document.querySelectorAll('form[data-bulk-photos]').forEach((form) => {
     input.value = '';
   });
 });
+
+// Properties list: changing country clears the city filter.
+document.querySelectorAll('form[data-filters]').forEach((form) => {
+  form.country?.addEventListener('change', () => { if (form.city) form.city.value = ''; }, true);
+});
+
+// Properties list: select rows and apply a bulk action.
+document.querySelectorAll('form[data-bulk]').forEach((form) => {
+  const bar = form.querySelector('[data-bulk-bar]');
+  const count = form.querySelector('[data-bulk-count]');
+  const apply = form.querySelector('[data-bulk-apply]');
+  const all = document.querySelector('[data-select-all]');
+  const boxes = [...document.querySelectorAll('[data-select]')];
+  const update = () => {
+    const n = boxes.filter((b) => b.checked).length;
+    bar.hidden = n === 0;
+    count.textContent = `${n} selected`;
+    if (all) { all.checked = n > 0 && n === boxes.length; all.indeterminate = n > 0 && n < boxes.length; }
+    boxes.forEach((b) => b.closest('tr').classList.toggle('is-selected', b.checked));
+    apply.className = form.querySelector('select[name=action]').value === 'delete' ? 'b b-danger' : 'b';
+  };
+  boxes.forEach((b) => b.addEventListener('change', update));
+  all?.addEventListener('change', () => { boxes.forEach((b) => (b.checked = all.checked)); update(); });
+  form.querySelector('[data-bulk-clear]').addEventListener('click', () => { boxes.forEach((b) => (b.checked = false)); update(); });
+  form.querySelector('select[name=action]').addEventListener('change', update);
+  // Shift-click to select a range.
+  let last = null;
+  boxes.forEach((b, i) => b.addEventListener('click', (e) => {
+    if (e.shiftKey && last != null) { const [a, z] = [Math.min(last, i), Math.max(last, i)]; for (let j = a; j <= z; j++) boxes[j].checked = b.checked; update(); }
+    last = i;
+  }));
+  form.addEventListener('submit', (e) => {
+    const n = boxes.filter((b) => b.checked).length;
+    const act = form.querySelector('select[name=action]');
+    if (act.value === 'delete' && !confirm(`Delete ${n} ${n === 1 ? 'property' : 'properties'} and all their photos? This cannot be undone.`)) e.preventDefault();
+  });
+  update();
+});

@@ -81,13 +81,45 @@ adminRoutes.get('/', async (c) => {
 // ---------- Properties ----------
 adminRoutes.get('/properties', async (c) => {
   const sp = new URL(c.req.url).searchParams;
-  const q = sp.get('q') || '', purpose = sp.get('purpose') || '';
-  const [s, countries, result] = await Promise.all([
+  const get = (k: string) => (sp.get(k) || '').trim().slice(0, 100);
+  const f = { q: get('q'), purpose: get('purpose'), term: get('term'), category: get('category'), type: get('type'), country: get('country'), city: get('city'), visible: get('visible') };
+  const refMatch = f.q.match(/^#?0*(\d+)$/);
+  const [s, countries, cities, result] = await Promise.all([
     getSettings(c.env.DB),
     getCountries(c.env.DB),
-    searchProperties(c.env.DB, { q, purpose }, { includeUnpublished: true, perPage: 500 }),
+    getCities(c.env.DB),
+    searchProperties(c.env.DB, { ...f, q: refMatch ? '' : f.q }, { includeUnpublished: true, perPage: 1000 }),
   ]);
-  return page(c, 'Properties', <PropertiesList s={s} items={result.items} q={q} purpose={purpose} countries={countries} />);
+  let items = result.items;
+  if (refMatch) items = items.filter((p) => p.id === Number(refMatch[1]));
+  if (f.visible === '1' || f.visible === '0') items = items.filter((p) => String(p.published) === f.visible);
+  return page(c, 'Properties', <PropertiesList s={s} items={items} f={f} countries={countries} cities={cities} />);
+});
+
+adminRoutes.post('/properties/bulk', async (c) => {
+  const b = await c.req.parseBody({ all: true });
+  const ids = ([] as unknown[]).concat(b.ids ?? []).map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0).slice(0, 1000);
+  const action = str(b.action);
+  const back = c.req.header('referer') || '/admin/properties';
+  if (!ids.length) return c.redirect(back, 303);
+  const db = c.env.DB;
+  const marks = ids.map(() => '?').join(',');
+  if (action === 'delete') {
+    const imgs = (await db.prepare(`SELECT src FROM property_images WHERE property_id IN (${marks})`).bind(...ids).all<{ src: string }>()).results;
+    for (const i of imgs) if (isStoredKey(i.src)) await deleteMedia(db, i.src);
+    await db.batch([
+      db.prepare(`DELETE FROM property_images WHERE property_id IN (${marks})`).bind(...ids),
+      db.prepare(`UPDATE inquiries SET property_id = NULL WHERE property_id IN (${marks})`).bind(...ids),
+      db.prepare(`DELETE FROM properties WHERE id IN (${marks})`).bind(...ids),
+    ]);
+  } else {
+    const set = { hide: 'published = 0', show: 'published = 1', feature: 'featured = 1', unfeature: 'featured = 0' }[action];
+    if (!set) return c.text('Unknown action', 400);
+    await db.prepare(`UPDATE properties SET ${set}, updated_at = datetime('now') WHERE id IN (${marks})`).bind(...ids).run();
+  }
+  const u = new URL(back, c.req.url);
+  u.searchParams.set('saved', '1');
+  return c.redirect(u.pathname + u.search, 303);
 });
 
 adminRoutes.get('/properties/new', async (c) => {

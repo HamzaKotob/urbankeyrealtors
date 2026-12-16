@@ -60,33 +60,84 @@ export function Overview({ s, stats, inquiries, recent }: { s: Settings; stats: 
 
 const kindLabel = (k: string) => (k === 'property' ? 'Property enquiry' : k === 'listing' ? 'Owner wants to list' : 'Contact form');
 
-export function PropertiesList({ s, items, q, purpose, countries }: { s: Settings; items: Property[]; q: string; purpose: string; countries: Country[] }) {
-  void countries;
+export type AdminFilters = { q: string; purpose: string; term: string; category: string; type: string; country: string; city: string; visible: string };
+
+export function PropertiesList({ s, items, f, countries, cities }: { s: Settings; items: Property[]; f: AdminFilters; countries: Country[]; cities: City[] }) {
+  const countryId = countries.find((c) => c.slug === f.country)?.id;
+  const filtered = Object.values(f).some(Boolean);
   return (
     <>
       <header class="page-head">
-        <div><h1>Properties</h1><p class="muted">{items.length} shown</p></div>
+        <div><h1>Properties</h1><p class="muted">{items.length} shown{filtered && <> · <a href="/admin/properties">Clear filters</a></>}</p></div>
         <div class="head-actions">
           <a class="b" href="/admin/properties/import">Import / export</a>
           <a class="b" href="/admin/photos">Bulk photos</a>
           <a class="b b-primary" href="/admin/properties/new">+ Add property</a>
         </div>
       </header>
-      <form class="toolbar" method="get">
-        <input type="search" name="q" value={q} placeholder="Search by title, area or city" />
+      <form class="filters card pad" method="get" data-filters>
+        <input type="search" name="q" value={f.q} placeholder="Search by title, ref, area or city" class="filters-q" />
         <select name="purpose" data-autosubmit>
           <option value="">Sale and rent</option>
-          <option value="sale" selected={purpose === 'sale'}>For sale</option>
-          <option value="rent" selected={purpose === 'rent'}>For rent</option>
+          <option value="sale" selected={f.purpose === 'sale'}>For sale</option>
+          <option value="rent" selected={f.purpose === 'rent'}>For rent</option>
+        </select>
+        <select name="term" data-autosubmit>
+          <option value="">Any status / term</option>
+          <option value="ready" selected={f.term === 'ready'}>Ready</option>
+          <option value="offplan" selected={f.term === 'offplan'}>Off-plan</option>
+          <option value="monthly" selected={f.term === 'monthly'}>Monthly rent</option>
+          <option value="yearly" selected={f.term === 'yearly'}>Yearly rent</option>
+        </select>
+        <select name="category" data-autosubmit>
+          <option value="">Any category</option>
+          <option value="residential" selected={f.category === 'residential'}>Residential</option>
+          <option value="commercial" selected={f.category === 'commercial'}>Commercial</option>
+        </select>
+        <select name="type" data-autosubmit>
+          <option value="">Any type</option>
+          {PROPERTY_TYPES.map((t) => <option selected={f.type === t}>{t}</option>)}
+        </select>
+        <select name="country" data-autosubmit>
+          <option value="">Any country</option>
+          {countries.map((c) => <option value={c.slug} selected={f.country === c.slug}>{c.name}</option>)}
+        </select>
+        <select name="city" data-autosubmit>
+          <option value="">Any city</option>
+          {cities.filter((c) => !countryId || c.country_id === countryId).map((c) => <option value={String(c.id)} selected={f.city === String(c.id)}>{c.name}</option>)}
+        </select>
+        <select name="visible" data-autosubmit>
+          <option value="">Visible and hidden</option>
+          <option value="1" selected={f.visible === '1'}>Visible only</option>
+          <option value="0" selected={f.visible === '0'}>Hidden only</option>
         </select>
         <button class="b" type="submit">Filter</button>
       </form>
+
+      <form method="post" action="/admin/properties/bulk" id="bulk-form" data-bulk>
+        <div class="bulk-bar" data-bulk-bar hidden>
+          <strong data-bulk-count>0 selected</strong>
+          <select name="action" aria-label="Action for selected properties">
+            <option value="delete">Delete</option>
+            <option value="hide">Hide from website</option>
+            <option value="show">Show on website</option>
+            <option value="feature">Feature on home page</option>
+            <option value="unfeature">Remove from home page</option>
+          </select>
+          <button class="b b-danger" type="submit" data-bulk-apply>Apply</button>
+          <button class="linkish-dark" type="button" data-bulk-clear>Clear selection</button>
+        </div>
+      </form>
       <div class="card">
         <table class="table">
-          <thead><tr><th></th><th>Ref</th><th>Listing</th><th>Price</th><th>Location</th><th>Featured</th><th>Visible</th><th></th></tr></thead>
+          <thead><tr>
+            <th class="chk"><input type="checkbox" data-select-all aria-label="Select all shown" /></th>
+            <th></th><th>Ref</th><th>Listing</th><th>Price</th><th>Location</th><th>Featured</th><th>Visible</th><th></th>
+          </tr></thead>
           <tbody>
             {items.map((p) => (
-              <tr>
+              <tr data-row>
+                <td class="chk"><input type="checkbox" name="ids" value={String(p.id)} form="bulk-form" data-select aria-label={`Select ${p.title}`} /></td>
                 <td><img class="thumb" src={imageUrl(p.cover_image)} alt="" /></td>
                 <td class="small muted">#{String(p.id).padStart(4, '0')}</td>
                 <td><a href={`/admin/properties/${p.id}`}><strong>{p.title}</strong></a><div class="muted small">{statusLabel(p)} · {p.type}</div></td>

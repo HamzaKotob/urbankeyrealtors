@@ -138,7 +138,7 @@ textarea { resize: vertical; }
   .tiles { grid-template-columns: 1fr 1fr; }
   .cols, .form-grid { grid-template-columns: 1fr; }
   .side-card { grid-column: 1; grid-row: auto; position: static; }
-  .table th:nth-child(5), .table td:nth-child(5) { display: none; }
+  .table th:nth-child(6), .table td:nth-child(6) { display: none; }
   .inq summary { grid-template-columns: 1fr; gap: 2px; }
 }
 [hidden] { display: none !important; }
@@ -163,3 +163,14 @@ textarea { resize: vertical; }
 .upload-log li { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
 .upload-log li.ok::before { content: '✓ '; color: var(--ok); font-weight: 700; }
 .upload-log li.bad::before { content: '✕ '; color: var(--danger); font-weight: 700; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 14px; }
+.filters select { width: auto; flex: 0 1 auto; }
+.filters-q { flex: 1 1 260px; }
+.chk { width: 36px; }
+.chk input { width: 16px; height: 16px; cursor: pointer; }
+tr.is-selected td { background: #fbf6ea; }
+.bulk-bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--ink); color: #fff; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; }
+.bulk-bar select { width: auto; }
+.bulk-bar .b-danger { background: #fff; }
+.linkish-dark { background: none; border: 0; color: rgba(255,255,255,.75); cursor: pointer; font: inherit; text-decoration: underline; }
+.bulk-bar select { color: #1f2a29; }
