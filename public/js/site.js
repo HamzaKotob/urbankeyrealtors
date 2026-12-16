@@ -1,0 +1,62 @@
+// Filter the city list to the chosen country.
+document.querySelectorAll('[data-search]').forEach((form) => {
+  const country = form.querySelector('[data-country]');
+  const city = form.querySelector('[data-city]');
+  if (!country || !city) return;
+  const sync = () => {
+    const id = country.selectedOptions[0]?.dataset.id;
+    for (const o of city.options) {
+      if (!o.value) continue;
+      const show = !id || o.dataset.country === id;
+      o.hidden = !show;
+      if (!show && o.selected) city.value = '';
+    }
+  };
+  country.addEventListener('change', sync);
+  sync();
+  // Drop empty fields so result URLs stay clean.
+  form.addEventListener('submit', () => {
+    form.querySelectorAll('input, select').forEach((el) => { if (!el.value && el.name) el.disabled = true; });
+  });
+});
+
+document.querySelectorAll('[data-autosubmit]').forEach((el) => el.addEventListener('change', () => el.form.submit()));
+
+// Property photo gallery.
+document.querySelectorAll('[data-gallery]').forEach((g) => {
+  const main = g.querySelector('[data-gallery-main]');
+  const thumbs = [...g.querySelectorAll('.gallery-thumbs button')];
+  let index = 0;
+  const show = (i) => {
+    index = (i + thumbs.length) % thumbs.length;
+    main.src = thumbs[index].dataset.src;
+    thumbs.forEach((t, j) => t.classList.toggle('active', j === index));
+  };
+  thumbs.forEach((t, i) => t.addEventListener('click', () => show(i)));
+  if (thumbs.length > 1) {
+    main.style.cursor = 'pointer';
+    main.addEventListener('click', () => show(index + 1));
+    document.addEventListener('keydown', (e) => {
+      if (e.target.closest('input, textarea, select')) return;
+      if (e.key === 'ArrowRight') show(index + 1);
+      if (e.key === 'ArrowLeft') show(index - 1);
+    });
+  }
+});
+
+// Broken remote image fallback.
+const fallback = (img) => { if (!img.src.endsWith('/img/placeholder.svg')) img.src = '/img/placeholder.svg'; };
+document.querySelectorAll('img').forEach((img) => {
+  if (img.complete && img.naturalWidth === 0 && img.src) fallback(img);
+  else img.addEventListener('error', () => fallback(img), { once: true });
+});
+
+// See-through header over the hero; solid once scrolled past it.
+const header = document.querySelector('[data-header]');
+const hero = document.querySelector('[data-hero]');
+if (header && hero && document.body.classList.contains('has-hero')) {
+  const update = () => header.classList.toggle('is-solid', window.scrollY > hero.offsetHeight - header.offsetHeight - 40);
+  window.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', update);
+  update();
+}

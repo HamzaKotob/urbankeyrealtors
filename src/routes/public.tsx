@@ -1,0 +1,204 @@
+import { Hono } from 'hono';
+import type { Env } from '../lib/types';
+import {
+  getCities, getCountries, getFaqs, getFeatured, getImages, getPropertyBySlug, getRelated, getServices, getSettings, searchProperties,
+  type PropertyFilters,
+} from '../lib/db';
+import { imageUrl, locationLabel, priceLabel } from '../lib/format';
+import { Layout } from '../views/layout';
+import { AboutPage, ContactPage, GalleryPage, HomePage, ListPropertyPage, ListingsPage, PropertyPage } from '../views/public';
+
+export const publicRoutes = new Hono<{ Bindings: Env }>();
+
+const FILTER_KEYS: (keyof PropertyFilters)[] = ['purpose', 'status', 'rent_term', 'category', 'type', 'country', 'city', 'min', 'max', 'beds', 'q', 'sort', 'page'];
+
+function readFilters(url: string): PropertyFilters {
+  const sp = new URL(url).searchParams;
+  const f: PropertyFilters = {};
+  for (const k of FILTER_KEYS) {
+    const v = sp.get(k)?.trim();
+    if (v) f[k] = v.slice(0, 100);
+  }
+  return f;
+}
+
+async function base(env: Env) {
+  const [s, countries] = await Promise.all([getSettings(env.DB), getCountries(env.DB)]);
+  return { s, countries };
+}
+
+const clean = (v: unknown, max = 2000) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const validEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+
+publicRoutes.get('/', async (c) => {
+  const db = c.env.DB;
+  const [{ s, countries }, cities, featured, services, countRows] = await Promise.all([
+    base(c.env),
+    getCities(db),
+    getFeatured(db, 6),
+    getServices(db),
+    db.prepare('SELECT c.slug, COUNT(p.id) AS n FROM countries c LEFT JOIN properties p ON p.country_id = c.id AND p.published = 1 GROUP BY c.id').all<{ slug: string; n: number }>(),
+  ]);
+  const counts = Object.fromEntries(countRows.results.map((r) => [r.slug, r.n]));
+  return c.html(
+    <Layout s={s} countries={countries} path="/" overlayHeader image={featured[0] ? imageUrl(featured[0].cover_image) : undefined}>
+      <HomePage s={s} featured={featured} countries={countries} cities={cities} services={services} counts={counts} />
+    </Layout>,
+  );
+});
+
+publicRoutes.get('/properties', async (c) => {
+  const f = readFilters(c.req.url);
+  const [{ s, countries }, cities, result] = await Promise.all([base(c.env), getCities(c.env.DB), searchProperties(c.env.DB, f)]);
+  const heading = f.purpose === 'sale' ? 'Properties for sale' : f.purpose === 'rent' ? 'Properties for rent' : f.status === 'offplan' ? 'Off-plan projects' : 'Find your next property';
+  return c.html(
+    <Layout s={s} countries={countries} path="/properties" title={heading}>
+      <ListingsPage s={s} f={f} result={result} countries={countries} cities={cities} heading={heading} intro="Filter by buying or renting, type, country, city, price and bedrooms." />
+    </Layout>,
+  );
+});
+
+publicRoutes.get('/property/:slug', async (c) => {
+  const db = c.env.DB;
+  const p = await getPropertyBySlug(db, c.req.param('slug'));
+  if (!p || !p.published) return c.notFound();
+  const [{ s, countries }, images, related] = await Promise.all([base(c.env), getImages(db, p.id), getRelated(db, p)]);
+  const sent = new URL(c.req.url).searchParams.get('sent') === '1';
+  const ld = {
+    '@context': 'https://schema.org',
+    '@type': 'RealEstateListing',
+    name: p.title,
+    url: c.req.url.split('?')[0],
+    image: images.map((i) => new URL(imageUrl(i.src), c.req.url).toString()),
+    description: p.description.slice(0, 300),
+    offers: { '@type': 'Offer', price: p.price, priceCurrency: 'USD' },
+  };
+  return c.html(
+    <Layout s={s} countries={countries} path="/properties" title={p.title} description={`${priceLabel(p, s)} · ${locationLabel(p)}. ${p.description.slice(0, 140)}`} image={new URL(imageUrl(p.cover_image), c.req.url).toString()}>
+      <PropertyPage s={s} p={p} images={images} related={related} sent={sent} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
+    </Layout>,
+  );
+});
+
+publicRoutes.post('/property/:slug/inquire', async (c) => {
+  const p = await getPropertyBySlug(c.env.DB, c.req.param('slug'));
+  if (!p) return c.notFound();
+  const b = await c.req.parseBody();
+  if (clean(b.website)) return c.redirect(`/property/${p.slug}?sent=1`, 303); // bot
+  const name = clean(b.name, 120), email = clean(b.email, 200);
+  if (!name || !validEmail(email)) return c.redirect(`/property/${p.slug}`, 303);
+  await c.env.DB.prepare('INSERT INTO inquiries (kind, name, email, phone, message, property_id) VALUES (?,?,?,?,?,?)')
+    .bind('property', name, email, clean(b.phone, 60), clean(b.message), p.id).run();
+  return c.redirect(`/property/${p.slug}?sent=1#main`, 303);
+});
+
+publicRoutes.get('/gallery', async (c) => {
+  const [{ s, countries }, rows] = await Promise.all([
+    base(c.env),
+    c.env.DB.prepare('SELECT i.src, p.slug, p.title FROM property_images i JOIN properties p ON p.id = i.property_id WHERE p.published = 1 ORDER BY p.featured DESC, p.created_at DESC, i.sort LIMIT 120').all<{ src: string; slug: string; title: string }>(),
+  ]);
+  return c.html(
+    <Layout s={s} countries={countries} path="/gallery" title="Gallery">
+      <GalleryPage items={rows.results} />
+    </Layout>,
+  );
+});
+
+publicRoutes.get('/about', async (c) => {
+  const [{ s, countries }, services] = await Promise.all([base(c.env), getServices(c.env.DB)]);
+  return c.html(
+    <Layout s={s} countries={countries} path="/about" title="About us" description={s.about_title}>
+      <AboutPage s={s} services={services} />
+    </Layout>,
+  );
+});
+
+publicRoutes.get('/contact', async (c) => {
+  const [{ s, countries }, faqs] = await Promise.all([base(c.env), getFaqs(c.env.DB)]);
+  const sent = new URL(c.req.url).searchParams.get('sent') === '1';
+  return c.html(
+    <Layout s={s} countries={countries} path="/contact" title="Contact us">
+      <ContactPage s={s} faqs={faqs} sent={sent} />
+    </Layout>,
+  );
+});
+
+publicRoutes.post('/contact', async (c) => {
+  const b = await c.req.parseBody();
+  if (clean(b.website)) return c.redirect('/contact?sent=1', 303);
+  const name = clean(b.name, 120), email = clean(b.email, 200), message = clean(b.message);
+  if (!name || !validEmail(email) || !message) {
+    const [{ s, countries }, faqs] = await Promise.all([base(c.env), getFaqs(c.env.DB)]);
+    return c.html(
+      <Layout s={s} countries={countries} path="/contact" title="Contact us">
+        <ContactPage s={s} faqs={faqs} error="Please add your name, a valid email and a message." />
+      </Layout>,
+      400,
+    );
+  }
+  await c.env.DB.prepare('INSERT INTO inquiries (kind, name, email, phone, subject, message) VALUES (?,?,?,?,?,?)')
+    .bind('contact', name, email, clean(b.phone, 60), clean(b.subject, 200), message).run();
+  return c.redirect('/contact?sent=1', 303);
+});
+
+publicRoutes.get('/list-your-property', async (c) => {
+  const { s, countries } = await base(c.env);
+  const sent = new URL(c.req.url).searchParams.get('sent') === '1';
+  return c.html(
+    <Layout s={s} countries={countries} path="/list-your-property" title="List your property">
+      <ListPropertyPage s={s} countries={countries} sent={sent} />
+    </Layout>,
+  );
+});
+
+publicRoutes.post('/list-your-property', async (c) => {
+  const b = await c.req.parseBody();
+  if (clean(b.website)) return c.redirect('/list-your-property?sent=1', 303);
+  const name = clean(b.name, 120), email = clean(b.email, 200);
+  if (!name || !validEmail(email)) return c.redirect('/list-your-property', 303);
+  const meta = {
+    wants_to: clean(b.purpose, 20),
+    country: clean(b.country, 80),
+    city: clean(b.city, 80),
+    type: clean(b.type, 80),
+    asking_price: clean(b.price, 20),
+  };
+  await c.env.DB.prepare('INSERT INTO inquiries (kind, name, email, phone, subject, message, meta) VALUES (?,?,?,?,?,?,?)')
+    .bind('listing', name, email, clean(b.phone, 60), `Owner wants to ${meta.wants_to === 'rent' ? 'rent out' : 'sell'}`, clean(b.message), JSON.stringify(meta)).run();
+  return c.redirect('/list-your-property?sent=1', 303);
+});
+
+publicRoutes.get('/robots.txt', (c) => {
+  const origin = new URL(c.req.url).origin;
+  return c.text(`User-agent: *\nDisallow: /admin\nSitemap: ${origin}/sitemap.xml\n`);
+});
+
+publicRoutes.get('/sitemap.xml', async (c) => {
+  const origin = new URL(c.req.url).origin;
+  const [countries, props] = await Promise.all([
+    getCountries(c.env.DB),
+    c.env.DB.prepare('SELECT slug, updated_at FROM properties WHERE published = 1').all<{ slug: string; updated_at: string }>(),
+  ]);
+  const urls = [
+    ...['/', '/properties', '/gallery', '/about', '/contact', '/list-your-property'].map((u) => `<url><loc>${origin}${u}</loc></url>`),
+    ...countries.map((co) => `<url><loc>${origin}/${co.slug}</loc></url>`),
+    ...props.results.map((p) => `<url><loc>${origin}/property/${p.slug}</loc><lastmod>${p.updated_at.slice(0, 10)}</lastmod></url>`),
+  ];
+  return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`, 200, { 'content-type': 'application/xml' });
+});
+
+// Country landing pages: /lebanon, /cyprus, /uae ...
+publicRoutes.get('/:country{[a-z0-9-]+}', async (c) => {
+  const slug = c.req.param('country');
+  const { s, countries } = await base(c.env);
+  const country = countries.find((co) => co.slug === slug);
+  if (!country) return c.notFound();
+  const f = { ...readFilters(c.req.url), country: slug };
+  const [cities, result] = await Promise.all([getCities(c.env.DB), searchProperties(c.env.DB, f)]);
+  return c.html(
+    <Layout s={s} countries={countries} path={`/${slug}`} title={`Property in ${country.name}`} description={country.blurb}>
+      <ListingsPage s={s} f={f} result={result} countries={countries} cities={cities} heading={`Property in ${country.name}`} intro={country.blurb} base={`/${slug}`} />
+    </Layout>,
+  );
+});

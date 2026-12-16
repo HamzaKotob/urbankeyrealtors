@@ -1,0 +1,42 @@
+import { Hono } from 'hono';
+import type { Env } from './lib/types';
+import { publicRoutes } from './routes/public';
+import { adminRoutes } from './routes/admin';
+import { getSettings, getCountries } from './lib/db';
+import { Layout } from './views/layout';
+import { NotFoundPage } from './views/public';
+
+const app = new Hono<{ Bindings: Env }>();
+
+// Uploaded images stored in R2.
+app.get('/media/*', async (c) => {
+  const key = decodeURIComponent(c.req.path.slice('/media/'.length));
+  const obj = await c.env.MEDIA.get(key);
+  if (!obj) return c.notFound();
+  const headers = new Headers();
+  obj.writeHttpMetadata(headers);
+  headers.set('etag', obj.httpEtag);
+  headers.set('cache-control', 'public, max-age=31536000, immutable');
+  return new Response(obj.body, { headers });
+});
+
+app.route('/admin', adminRoutes);
+app.route('/', publicRoutes);
+
+app.notFound(async (c) => {
+  if (c.req.path.startsWith('/admin')) return c.text('Not found', 404);
+  const [s, countries] = await Promise.all([getSettings(c.env.DB), getCountries(c.env.DB)]);
+  return c.html(
+    <Layout s={s} title="Page not found" countries={countries}>
+      <NotFoundPage />
+    </Layout>,
+    404,
+  );
+});
+
+app.onError((err, c) => {
+  console.error(err);
+  return c.text('Something went wrong. Please try again.', 500);
+});
+
+export default app;
