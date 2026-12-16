@@ -6,6 +6,7 @@ import {
   getCities, getCountries, getFaqs, getImages, getInquiries, getPropertyById, getServices, getSettings, searchProperties, slugify, uniqueSlug,
 } from '../lib/db';
 import { deleteMedia, isStoredKey, putMedia } from '../lib/media';
+import { registerImportExport } from './admin-io';
 import { AdminLayout, LoginPage } from '../views/admin/layout';
 import { ContentPage, InquiriesPage, LocationsPage, Overview, PropertiesList, PropertyForm, SettingsPage } from '../views/admin/pages';
 
@@ -58,6 +59,8 @@ adminRoutes.use('*', async (c, next) => {
   if (c.req.path === '/admin/login') return next();
   return requireAdmin(c, next);
 });
+
+registerImportExport(adminRoutes, page);
 
 // ---------- Overview ----------
 adminRoutes.get('/', async (c) => {

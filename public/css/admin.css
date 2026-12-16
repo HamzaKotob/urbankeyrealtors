@@ -138,7 +138,7 @@ textarea { resize: vertical; }
   .tiles { grid-template-columns: 1fr 1fr; }
   .cols, .form-grid { grid-template-columns: 1fr; }
   .side-card { grid-column: 1; grid-row: auto; position: static; }
-  .table th:nth-child(4), .table td:nth-child(4) { display: none; }
+  .table th:nth-child(5), .table td:nth-child(5) { display: none; }
   .inq summary { grid-template-columns: 1fr; gap: 2px; }
 }
 [hidden] { display: none !important; }
@@ -150,3 +150,16 @@ textarea { resize: vertical; }
 .login-logo { height: 120px; width: auto; }
 .login-card h1 { margin-top: 0; }
 @media (max-width: 900px) { .side-brand img { height: 44px; } }
+.head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.help { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+.help summary { cursor: pointer; font-weight: 600; }
+.help li { margin: 6px 0; }
+.help code { background: #f1ede5; padding: 1px 5px; border-radius: 4px; }
+.import-progress { margin-top: 14px; }
+.bar { height: 8px; background: #ece7dd; border-radius: 99px; overflow: hidden; margin: 8px 0; }
+.bar i { display: block; height: 100%; background: var(--pine); width: 0; transition: width .2s; }
+.import-summary { margin-top: 16px; }
+.upload-log { list-style: none; padding: 0; margin: 14px 0 0; max-height: 420px; overflow: auto; }
+.upload-log li { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.upload-log li.ok::before { content: '✓ '; color: var(--ok); font-weight: 700; }
+.upload-log li.bad::before { content: '✕ '; color: var(--danger); font-weight: 700; }

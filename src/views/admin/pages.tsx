@@ -66,7 +66,11 @@ export function PropertiesList({ s, items, q, purpose, countries }: { s: Setting
     <>
       <header class="page-head">
         <div><h1>Properties</h1><p class="muted">{items.length} shown</p></div>
-        <a class="b b-primary" href="/admin/properties/new">+ Add property</a>
+        <div class="head-actions">
+          <a class="b" href="/admin/properties/import">Import / export</a>
+          <a class="b" href="/admin/photos">Bulk photos</a>
+          <a class="b b-primary" href="/admin/properties/new">+ Add property</a>
+        </div>
       </header>
       <form class="toolbar" method="get">
         <input type="search" name="q" value={q} placeholder="Search by title, area or city" />
@@ -79,11 +83,12 @@ export function PropertiesList({ s, items, q, purpose, countries }: { s: Setting
       </form>
       <div class="card">
         <table class="table">
-          <thead><tr><th></th><th>Listing</th><th>Price</th><th>Location</th><th>Featured</th><th>Visible</th><th></th></tr></thead>
+          <thead><tr><th></th><th>Ref</th><th>Listing</th><th>Price</th><th>Location</th><th>Featured</th><th>Visible</th><th></th></tr></thead>
           <tbody>
             {items.map((p) => (
               <tr>
                 <td><img class="thumb" src={imageUrl(p.cover_image)} alt="" /></td>
+                <td class="small muted">#{String(p.id).padStart(4, '0')}</td>
                 <td><a href={`/admin/properties/${p.id}`}><strong>{p.title}</strong></a><div class="muted small">{statusLabel(p)} · {p.type}</div></td>
                 <td>{priceLabel(p, s)}</td>
                 <td class="small">{[p.city_name, p.country_name].filter(Boolean).join(', ')}</td>

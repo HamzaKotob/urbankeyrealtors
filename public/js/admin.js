@@ -81,7 +81,7 @@ async function shrink(file) {
     return file;
   }
 }
-document.querySelectorAll('form').forEach((form) => {
+document.querySelectorAll('form:not([data-import]):not([data-bulk-photos])').forEach((form) => {
   const inputs = [...form.querySelectorAll('input[type=file]')];
   if (!inputs.length) return;
   let ready = false;
@@ -98,5 +98,84 @@ document.querySelectorAll('form').forEach((form) => {
     ready = true;
     if (btn) { btn.disabled = false; btn.textContent = btn.dataset.label; }
     form.requestSubmit ? form.requestSubmit(btn || undefined) : form.submit();
+  });
+});
+
+// Spreadsheet import: parse once, then send rows in small batches with a progress bar.
+document.querySelectorAll('form[data-import]').forEach((form) => {
+  const out = form.querySelector('[data-progress]');
+  const btn = form.querySelector('button');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = form.querySelector('input[type=file]');
+    if (!input.files.length) return;
+    btn.disabled = true;
+    out.hidden = false;
+    out.innerHTML = '<p>Reading file…</p><div class="bar"><i></i></div>';
+    const bar = out.querySelector('.bar i');
+    const say = (html) => { out.querySelector('p').innerHTML = html; };
+    try {
+      const fd = new FormData();
+      fd.append('file', input.files[0]);
+      const pr = await fetch('/admin/properties/import/parse', { method: 'POST', body: fd });
+      const parsed = await pr.json();
+      if (!pr.ok) throw new Error(parsed.error || 'Could not read the file.');
+      const rows = parsed.rows;
+      const total = { created: 0, updated: 0, errors: [] };
+      for (let i = 0; i < rows.length; i += 10) {
+        say(`Importing rows ${i + 1} to ${Math.min(i + 10, rows.length)} of ${rows.length}…`);
+        const r = await fetch('/admin/properties/import/rows', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ rows: rows.slice(i, i + 10) }) });
+        if (!r.ok) { total.errors.push(`Rows ${i + 2} to ${i + 11}: the server returned an error.`); continue; }
+        const j = await r.json();
+        total.created += j.created; total.updated += j.updated; total.errors.push(...j.errors);
+        bar.style.width = `${Math.round(((i + 10) / rows.length) * 100)}%`;
+      }
+      bar.style.width = '100%';
+      const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+      out.innerHTML = `<p class="${total.errors.length ? 'alert' : 'flash'}">${total.created} created, ${total.updated} updated${total.errors.length ? `, ${total.errors.length} problems` : ''}. <a href="/admin/properties">View properties</a></p>` +
+        (total.errors.length ? `<ul class="small">${total.errors.slice(0, 50).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
+    } catch (err) {
+      out.innerHTML = `<p class="alert">${err.message}</p>`;
+    }
+    btn.disabled = false;
+  });
+});
+
+// Bulk photos: shrink and upload one at a time, logging each result.
+document.querySelectorAll('form[data-bulk-photos]').forEach((form) => {
+  const log = document.querySelector('[data-log]');
+  const btn = form.querySelector('button');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = form.querySelector('input[type=file]');
+    const files = [...input.files];
+    if (!files.length) return;
+    btn.disabled = true;
+    log.innerHTML = '';
+    let done = 0;
+    for (const f of files) {
+      const li = document.createElement('li');
+      li.textContent = `${f.name}: uploading…`;
+      log.prepend(li);
+      try {
+        const fd = new FormData();
+        fd.append('property_id', form.property_id.value);
+        fd.append('photos', await shrink(f), f.name);
+        const r = await fetch('/admin/photos/upload', { method: 'POST', body: fd, headers: { accept: 'application/json' } });
+        const j = await r.json();
+        const res = j.results[0];
+        li.className = res.ok ? 'ok' : 'bad';
+        li.innerHTML = '';
+        const b = document.createElement('b'); b.textContent = f.name;
+        li.append(b, ` ${res.message}`);
+      } catch {
+        li.className = 'bad';
+        li.textContent = `${f.name}: upload failed, try again.`;
+      }
+      btn.textContent = `Uploading ${++done} of ${files.length}…`;
+    }
+    btn.textContent = 'Upload photos';
+    btn.disabled = false;
+    input.value = '';
   });
 });
