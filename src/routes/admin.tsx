@@ -98,24 +98,28 @@ adminRoutes.get('/properties', async (c) => {
 
 adminRoutes.post('/properties/bulk', async (c) => {
   const b = await c.req.parseBody({ all: true });
-  const ids = ([] as unknown[]).concat(b.ids ?? []).map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0).slice(0, 1000);
+  const ids = ([] as unknown[]).concat(b.ids ?? []).map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0).slice(0, 5000);
   const action = str(b.action);
   const back = c.req.header('referer') || '/admin/properties';
   if (!ids.length) return c.redirect(back, 303);
   const db = c.env.DB;
-  const marks = ids.map(() => '?').join(',');
-  if (action === 'delete') {
-    const imgs = (await db.prepare(`SELECT src FROM property_images WHERE property_id IN (${marks})`).bind(...ids).all<{ src: string }>()).results;
-    for (const i of imgs) if (isStoredKey(i.src)) await deleteMedia(db, i.src);
-    await db.batch([
-      db.prepare(`DELETE FROM property_images WHERE property_id IN (${marks})`).bind(...ids),
-      db.prepare(`UPDATE inquiries SET property_id = NULL WHERE property_id IN (${marks})`).bind(...ids),
-      db.prepare(`DELETE FROM properties WHERE id IN (${marks})`).bind(...ids),
-    ]);
-  } else {
-    const set = { hide: 'published = 0', show: 'published = 1', feature: 'featured = 1', unfeature: 'featured = 0' }[action];
-    if (!set) return c.text('Unknown action', 400);
-    await db.prepare(`UPDATE properties SET ${set}, updated_at = datetime('now') WHERE id IN (${marks})`).bind(...ids).run();
+  // D1 allows at most 100 bound values per query, so work in chunks.
+  const set = { hide: 'published = 0', show: 'published = 1', feature: 'featured = 1', unfeature: 'featured = 0' }[action];
+  if (action !== 'delete' && !set) return c.text('Unknown action', 400);
+  for (let i = 0; i < ids.length; i += 90) {
+    const chunk = ids.slice(i, i + 90);
+    const marks = chunk.map(() => '?').join(',');
+    if (action === 'delete') {
+      const imgs = (await db.prepare(`SELECT src FROM property_images WHERE property_id IN (${marks})`).bind(...chunk).all<{ src: string }>()).results;
+      for (const img of imgs) if (isStoredKey(img.src)) await deleteMedia(db, img.src);
+      await db.batch([
+        db.prepare(`DELETE FROM property_images WHERE property_id IN (${marks})`).bind(...chunk),
+        db.prepare(`UPDATE inquiries SET property_id = NULL WHERE property_id IN (${marks})`).bind(...chunk),
+        db.prepare(`DELETE FROM properties WHERE id IN (${marks})`).bind(...chunk),
+      ]);
+    } else {
+      await db.prepare(`UPDATE properties SET ${set}, updated_at = datetime('now') WHERE id IN (${marks})`).bind(...chunk).run();
+    }
   }
   const u = new URL(back, c.req.url);
   u.searchParams.set('saved', '1');
