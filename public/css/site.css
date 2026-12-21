@@ -361,3 +361,7 @@ p { margin: 0 0 1em; }
 @media (max-width: 760px) {
   .detail-price-wrap { text-align: left; }
 }
+.btn-google { background: #fff; color: #1f1f1f; border-color: #dadce0; gap: 10px; }
+.btn-google:hover { background: #f8f9fa; border-color: #c6c9cc; }
+.auth-or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: .85rem; margin: 18px 0; }
+.auth-or::before, .auth-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
