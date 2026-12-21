@@ -423,23 +423,61 @@ export function ContactPage({ s, faqs, sent, error }: { s: Settings; faqs: Faq[]
   );
 }
 
-export function ListPropertyPage({ s, countries, sent }: { s: Settings; countries: Country[]; sent?: boolean }) {
+export function ListPropertyPage({ s, countries, sent, forDev }: { s: Settings; countries: Country[]; sent?: boolean; forDev?: boolean }) {
   return (
     <>
       <section class="page-hero">
         <div class="wrap">
-          <p class="eyebrow">For owners</p>
-          <h1>{s.cta_title}</h1>
-          <p class="lede">{s.cta_body}</p>
+          <p class="eyebrow">{forDev ? 'For developers' : 'For owners'}</p>
+          <h1>{forDev ? 'Market your project with us' : s.cta_title}</h1>
+          <p class="lede">{forDev ? 'Building in Lebanon, Cyprus or the UAE? Tell us about your project and our team will plan how to present and sell the units to our buyers.' : s.cta_body}</p>
         </div>
       </section>
       <section class="section section-tight">
         <div class="wrap narrow">
+          <nav class="seg seg-links list-switch" aria-label="Who is listing">
+            <a href="/list-your-property" class={forDev ? '' : 'on'} aria-current={forDev ? undefined : 'page'}>I own a property</a>
+            <a href="/list-your-property?for=developer" class={forDev ? 'on' : ''} aria-current={forDev ? 'page' : undefined}>I am a developer</a>
+          </nav>
           <div class="panel">
             {sent ? (
-              <p class="notice notice-ok">Thank you. We have your details and will call you within one working day.</p>
+              <p class="notice notice-ok">{forDev ? 'Thank you. Our projects team has your details and will contact you within one working day.' : 'Thank you. We have your details and will call you within one working day.'}</p>
+            ) : forDev ? (
+              <form method="post" action="/list-your-property">
+                <input type="hidden" name="listed_by" value="developer" />
+                <div class="two-col">
+                  <Field label="Company / developer name" name="company" required autocomplete="organization" />
+                  <Field label="Contact person" name="name" required autocomplete="name" />
+                  <Field label="Email" name="email" type="email" required autocomplete="email" />
+                  <Field label="Phone or WhatsApp" name="phone" type="tel" required autocomplete="tel" />
+                  <Field label="Project name" name="project" required />
+                  <label class="field">
+                    <span>Project stage</span>
+                    <select name="stage"><option>Off-plan</option><option>Under construction</option><option>Ready</option></select>
+                  </label>
+                  <label class="field">
+                    <span>Country</span>
+                    <select name="country">{countries.map((c) => <option>{c.name}</option>)}</select>
+                  </label>
+                  <Field label="City or area" name="city" />
+                  <label class="field">
+                    <span>Category</span>
+                    <select name="type"><option>Residential</option><option>Commercial</option><option>Mixed use</option></select>
+                  </label>
+                  <Field label="Number of units" name="units" type="number" />
+                  <Field label="Prices from (USD, optional)" name="price" type="number" />
+                  <Field label="Expected handover" name="handover" placeholder="e.g. Q4 2027" />
+                </div>
+                <label class="field">
+                  <span>About the project</span>
+                  <textarea name="message" rows={5} placeholder="Unit types, sizes, payment plan, amenities, website or brochure link"></textarea>
+                </label>
+                <Honeypot />
+                <button class="btn btn-primary" type="submit">Send project details</button>
+              </form>
             ) : (
               <form method="post" action="/list-your-property">
+                <input type="hidden" name="listed_by" value="owner" />
                 <div class="two-col">
                   <Field label="Your name" name="name" required autocomplete="name" />
                   <Field label="Email" name="email" type="email" required autocomplete="email" />

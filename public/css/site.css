@@ -373,3 +373,9 @@ p { margin: 0 0 1em; }
 .wishlist-ask h2 { margin-top: 0; }
 .wishlist-ask-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 .wishlist-ask-count { font-size: .9rem; margin: 0 0 12px; }
+
+/* List your property: owner / developer switch */
+.list-switch { display: flex; width: max-content; max-width: 100%; margin: 0 auto 22px; }
+.seg-links a { display: block; padding: .6em 1.4em; border-radius: 999px; font-weight: 600; font-size: .95rem; color: var(--muted); text-decoration: none; text-align: center; }
+.seg-links a.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+.seg-links a:focus-visible { outline: 3px solid var(--brass); }

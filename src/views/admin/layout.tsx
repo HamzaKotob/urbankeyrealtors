@@ -1,4 +1,5 @@
 import type { Child } from 'hono/jsx';
+import { ASSET_VERSION } from '../../lib/version';
 
 const NAV = [
   { href: '/admin', label: 'Overview', icon: 'M3 12l9-8 9 8M5 10v10h14V10' },
@@ -21,7 +22,7 @@ export function AdminLayout({ title, path, children, siteName, newCount = 0, fla
         <link rel="icon" href="/img/favicon.png" type="image/png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-        <link rel="stylesheet" href="/css/admin.css" />
+        <link rel="stylesheet" href={`/css/admin.css?v=${ASSET_VERSION}`} />
       </head>
       <body>
         <div class="shell">
@@ -49,7 +50,7 @@ export function AdminLayout({ title, path, children, siteName, newCount = 0, fla
             {children}
           </main>
         </div>
-        <script src="/js/admin.js" defer></script>
+        <script src={`/js/admin.js?v=${ASSET_VERSION}`} defer></script>
       </body>
     </html>
   );
@@ -65,7 +66,7 @@ export function LoginPage({ siteName, error, configured }: { siteName: string; e
         <title>Sign in · {siteName}</title>
         <link rel="icon" href="/img/favicon.png" type="image/png" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-        <link rel="stylesheet" href="/css/admin.css" />
+        <link rel="stylesheet" href={`/css/admin.css?v=${ASSET_VERSION}`} />
       </head>
       <body class="login-body">
         <img class="login-logo" src="/img/logo-large.png" alt={siteName} width="170" height="120" />

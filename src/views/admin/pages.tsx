@@ -58,7 +58,7 @@ export function Overview({ s, stats, inquiries, recent }: { s: Settings; stats: 
   );
 }
 
-const kindLabel = (k: string) => (k === 'property' ? 'Property enquiry' : k === 'listing' ? 'Owner wants to list' : 'Contact form');
+const kindLabel = (k: string) => (k === 'property' ? 'Property enquiry' : k === 'listing' ? 'List your property' : 'Contact form');
 
 export type AdminFilters = { q: string; purpose: string; term: string; category: string; type: string; country: string; city: string; visible: string };
 

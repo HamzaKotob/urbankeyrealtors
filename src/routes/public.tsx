@@ -161,20 +161,55 @@ publicRoutes.post('/contact', async (c) => {
 
 publicRoutes.get('/list-your-property', async (c) => {
   const { s, countries, me } = await base(c);
-  const sent = new URL(c.req.url).searchParams.get('sent') === '1';
+  const q = new URL(c.req.url).searchParams;
+  const sent = q.get('sent') === '1', forDev = q.get('for') === 'developer';
   return c.html(
-    <Layout s={s} me={me} countries={countries} path="/list-your-property" title="List your property">
-      <ListPropertyPage s={s} countries={countries} sent={sent} />
+    <Layout s={s} me={me} countries={countries} path="/list-your-property" title={forDev ? 'List your project' : 'List your property'}>
+      <ListPropertyPage s={s} countries={countries} sent={sent} forDev={forDev} />
     </Layout>,
   );
 });
 
 publicRoutes.post('/list-your-property', async (c) => {
   const b = await c.req.parseBody();
-  if (clean(b.website)) return c.redirect('/list-your-property?sent=1', 303);
-  const name = clean(b.name, 120), email = clean(b.email, 200);
-  if (!name || !validEmail(email)) return c.redirect('/list-your-property', 303);
+  const dev = b.listed_by === 'developer';
+  const back = dev ? '/list-your-property?for=developer' : '/list-your-property';
+  const done = `${back}${dev ? '&' : '?'}sent=1`;
+  if (clean(b.website)) return c.redirect(done, 303);
+  const name = clean(b.name, 120), email = clean(b.email, 200), phone = clean(b.phone, 60), message = clean(b.message);
+  if (!name || !validEmail(email)) return c.redirect(back, 303);
+  const origin = new URL(c.req.url).origin;
+  if (dev) {
+    const meta = {
+      listed_by: 'Developer',
+      company: clean(b.company, 120),
+      project: clean(b.project, 120),
+      stage: clean(b.stage, 40),
+      country: clean(b.country, 80),
+      city: clean(b.city, 80),
+      category: clean(b.type, 40),
+      units: clean(b.units, 10),
+      prices_from: clean(b.price, 20),
+      handover: clean(b.handover, 40),
+    };
+    await c.env.DB.prepare('INSERT INTO inquiries (kind, name, email, phone, subject, message, meta) VALUES (?,?,?,?,?,?,?)')
+      .bind('listing', name, email, phone, `Developer project: ${meta.project || meta.company}`, message, JSON.stringify(meta)).run();
+    const mail = notifyAgency(c.env, await getSettings(c.env.DB), origin, {
+      subject: `New developer project: ${meta.project || meta.company}${meta.company && meta.project ? ` by ${meta.company}` : ''}`,
+      intro: 'A developer sent a project through "List your property" on the website.',
+      rows: [
+        ['Company', meta.company], ['Contact person', name], ['Email', email], ['Phone', phone],
+        ['Project', meta.project], ['Stage', meta.stage], ['Country', meta.country], ['City / area', meta.city],
+        ['Category', meta.category], ['Units', meta.units], ['Prices from (USD)', meta.prices_from], ['Handover', meta.handover],
+        ['About the project', message],
+      ],
+      replyTo: email, replyName: name,
+    });
+    if (mail) c.executionCtx.waitUntil(mail);
+    return c.redirect(done, 303);
+  }
   const meta = {
+    listed_by: 'Owner',
     wants_to: clean(b.purpose, 20),
     country: clean(b.country, 80),
     city: clean(b.city, 80),
@@ -182,23 +217,22 @@ publicRoutes.post('/list-your-property', async (c) => {
     asking_price: clean(b.price, 20),
   };
   await c.env.DB.prepare('INSERT INTO inquiries (kind, name, email, phone, subject, message, meta) VALUES (?,?,?,?,?,?,?)')
-    .bind('listing', name, email, clean(b.phone, 60), `Owner wants to ${meta.wants_to === 'rent' ? 'rent out' : 'sell'}`, clean(b.message), JSON.stringify(meta)).run();
+    .bind('listing', name, email, phone, `Owner wants to ${meta.wants_to === 'rent' ? 'rent out' : 'sell'}`, message, JSON.stringify(meta)).run();
 
   // Email the agency about the new request (sent in the background so the visitor doesn't wait).
-  const phone = clean(b.phone, 60);
-  const mail = notifyAgency(c.env, await getSettings(c.env.DB), new URL(c.req.url).origin, {
+  const mail = notifyAgency(c.env, await getSettings(c.env.DB), origin, {
     subject: `New property listing request from ${name}`,
-    intro: 'A new "List your property" request was sent on the website.',
+    intro: 'A property owner sent a "List your property" request on the website.',
     rows: [
       ['Name', name], ['Email', email], ['Phone', phone],
       ['Wants to', meta.wants_to === 'rent' ? 'Rent it out' : 'Sell'],
       ['Country', meta.country], ['City / area', meta.city], ['Property type', meta.type],
-      ['Asking price (USD)', meta.asking_price], ['Details', clean(b.message)],
+      ['Asking price (USD)', meta.asking_price], ['Details', message],
     ],
     replyTo: email, replyName: name,
   });
   if (mail) c.executionCtx.waitUntil(mail);
-  return c.redirect('/list-your-property?sent=1', 303);
+  return c.redirect(done, 303);
 });
 
 publicRoutes.get('/robots.txt', (c) => {
