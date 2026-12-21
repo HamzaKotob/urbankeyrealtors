@@ -1,6 +1,6 @@
 import type { City, Country, Faq, Property, Service, Settings } from '../lib/types';
 import type { PropertyFilters } from '../lib/db';
-import { imageUrl, lines, locationLabel, paragraphs, priceLabel, statusLabel, telLink, waLink } from '../lib/format';
+import { refLabel, imageUrl, lines, locationLabel, paragraphs, priceLabel, statusLabel, telLink, waLink } from '../lib/format';
 import { Field, Honeypot, PropertyCard, SearchPanel } from './components';
 
 
@@ -203,9 +203,9 @@ export function PropertyPage({ s, p, images, related, sent }: { s: Settings; p: 
     ['Bedrooms', p.bedrooms != null ? String(p.bedrooms) : null],
     ['Bathrooms', p.bathrooms != null ? String(p.bathrooms) : null],
     ['Floor area', p.size_m2 ? `${p.size_m2.toLocaleString('en-US')} m²` : null],
-    ['Reference', `#${String(p.id).padStart(4, '0')}`],
+    ['Reference', refLabel(p)],
   ];
-  const waText = `Hello, I am interested in "${p.title}" (ref #${String(p.id).padStart(4, '0')}).`;
+  const waText = `Hello, I am interested in "${p.title}" (ref ${refLabel(p)}).`;
   return (
     <>
       <section class="detail-head">

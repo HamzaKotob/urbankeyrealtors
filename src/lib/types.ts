@@ -14,6 +14,7 @@ export type City = { id: number; country_id: number; name: string };
 export type Property = {
   id: number;
   slug: string;
+  ref_code: string;
   title: string;
   purpose: 'sale' | 'rent';
   status: 'ready' | 'offplan';

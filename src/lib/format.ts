@@ -1,5 +1,10 @@
 import type { Property, Settings } from './types';
 
+/** The listing's reference: the agency's own code if set, otherwise the padded id. */
+export function refLabel(p: { id: number; ref_code?: string | null }) {
+  return p.ref_code?.trim() || `#${String(p.id).padStart(4, '0')}`;
+}
+
 export function money(n: number, s: Settings) {
   return `${s.currency_symbol || '$'}${Math.round(n).toLocaleString('en-US')}`;
 }

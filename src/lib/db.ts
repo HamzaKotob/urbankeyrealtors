@@ -62,9 +62,9 @@ export async function searchProperties(db: D1Database, f: PropertyFilters, opts:
   if (f.max && /^\d+$/.test(f.max)) { where.push('p.price <= ?'); args.push(Number(f.max)); }
   if (f.beds && /^\d+$/.test(f.beds)) { where.push('p.bedrooms >= ?'); args.push(Number(f.beds)); }
   if (f.q) {
-    where.push('(p.title LIKE ? OR p.neighborhood LIKE ? OR ci.name LIKE ? OR p.slug LIKE ?)');
+    where.push('(p.title LIKE ? OR p.neighborhood LIKE ? OR ci.name LIKE ? OR p.slug LIKE ? OR p.ref_code LIKE ?)');
     const like = `%${f.q}%`;
-    args.push(like, like, like, like);
+    args.push(like, like, like, like, like);
   }
   const whereSql = where.length ? ` WHERE ${where.join(' AND ')}` : '';
   const order =

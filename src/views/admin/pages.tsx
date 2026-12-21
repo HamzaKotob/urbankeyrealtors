@@ -1,6 +1,6 @@
 import type { City, Country, Faq, Inquiry, Property, Service, Settings } from '../../lib/types';
 import { PROPERTY_TYPES } from '../../lib/types';
-import { imageUrl, priceLabel, statusLabel } from '../../lib/format';
+import { imageUrl, priceLabel, refLabel, statusLabel } from '../../lib/format';
 
 const fmtDate = (d: string) => new Date(d.replace(' ', 'T') + 'Z').toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
@@ -139,7 +139,7 @@ export function PropertiesList({ s, items, f, countries, cities }: { s: Settings
               <tr data-row>
                 <td class="chk"><input type="checkbox" name="ids" value={String(p.id)} form="bulk-form" data-select aria-label={`Select ${p.title}`} /></td>
                 <td><img class="thumb" src={imageUrl(p.cover_image)} alt="" /></td>
-                <td class="small muted">#{String(p.id).padStart(4, '0')}</td>
+                <td class="small muted">{refLabel(p)}</td>
                 <td><a href={`/admin/properties/${p.id}`}><strong>{p.title}</strong></a><div class="muted small">{statusLabel(p)} · {p.type}</div></td>
                 <td>{priceLabel(p, s)}</td>
                 <td class="small">{[p.city_name, p.country_name].filter(Boolean).join(', ')}</td>
@@ -180,7 +180,10 @@ export function PropertyForm({ p, images, countries, cities, error }: { p?: Prop
       <form method="post" action={action} enctype="multipart/form-data" class="form-grid" id="property-form">
         <section class="card pad">
           <h2>Basics</h2>
-          <label class="f f-wide"><span>Title</span><input name="title" required value={v.title || ''} maxlength={140} /></label>
+          <div class="row3">
+            <label class="f" style="grid-column: span 2"><span>Title</span><input name="title" required value={v.title || ''} maxlength={140} /></label>
+            <label class="f"><span>Reference</span><input name="ref_code" value={v.ref_code || ''} maxlength={40} placeholder={p ? `#${String(p.id).padStart(4, '0')}` : 'e.g. UK-1042'} /><small>Your own code. Leave empty to use the number.</small></label>
+          </div>
           {p && <label class="f f-wide"><span>Web address</span><div class="prefix"><em>/property/</em><input name="slug" value={p.slug} pattern="[a-z0-9\-]+" /></div></label>}
           <div class="row3">
             <label class="f"><span>Listing for</span>

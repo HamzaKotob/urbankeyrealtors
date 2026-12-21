@@ -88,10 +88,13 @@ adminRoutes.get('/properties', async (c) => {
     getSettings(c.env.DB),
     getCountries(c.env.DB),
     getCities(c.env.DB),
-    searchProperties(c.env.DB, { ...f, q: refMatch ? '' : f.q }, { includeUnpublished: true, perPage: 1000 }),
+    searchProperties(c.env.DB, { ...f, q: refMatch ? '' : f.q }, { includeUnpublished: true, perPage: 5000 }),
   ]);
   let items = result.items;
-  if (refMatch) items = items.filter((p) => p.id === Number(refMatch[1]));
+  if (refMatch) {
+    const all = (await searchProperties(c.env.DB, { ...f, q: '' }, { includeUnpublished: true, perPage: 5000 })).items;
+    items = all.filter((p) => p.id === Number(refMatch[1]) || p.ref_code.replace(/^#/, '').toLowerCase() === f.q.replace(/^#/, '').toLowerCase());
+  }
   if (f.visible === '1' || f.visible === '0') items = items.filter((p) => String(p.published) === f.visible);
   return page(c, 'Properties', <PropertiesList s={s} items={items} f={f} countries={countries} cities={cities} />);
 });
@@ -205,6 +208,7 @@ adminRoutes.post('/properties', async (c) => {
     `INSERT INTO properties (slug, title, purpose, status, rent_term, category, type, country_id, city_id, neighborhood, price, bedrooms, bathrooms, size_m2, description, features, featured, published)
      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id`,
   ).bind(slug, d.title, d.purpose, d.status, d.rent_term, d.category, d.type, d.country_id, d.city_id, d.neighborhood, d.price, d.bedrooms, d.bathrooms, d.size_m2, d.description, d.features, d.featured, d.published).first<{ id: number }>();
+  await c.env.DB.prepare('UPDATE properties SET ref_code = ? WHERE id = ?').bind(str(b.ref_code, 40), row!.id).run();
   await saveImages(c, row!.id, b);
   return c.redirect(`/admin/properties/${row!.id}?saved=1`, 303);
 });
@@ -221,6 +225,7 @@ adminRoutes.post('/properties/:id{[0-9]+}', async (c) => {
   await c.env.DB.prepare(
     `UPDATE properties SET slug=?, title=?, purpose=?, status=?, rent_term=?, category=?, type=?, country_id=?, city_id=?, neighborhood=?, price=?, bedrooms=?, bathrooms=?, size_m2=?, description=?, features=?, featured=?, published=?, updated_at=datetime('now') WHERE id=?`,
   ).bind(slug, d.title, d.purpose, d.status, d.rent_term, d.category, d.type, d.country_id, d.city_id, d.neighborhood, d.price, d.bedrooms, d.bathrooms, d.size_m2, d.description, d.features, d.featured, d.published, id).run();
+  await c.env.DB.prepare('UPDATE properties SET ref_code = ? WHERE id = ?').bind(str(b.ref_code, 40), id).run();
   await saveImages(c, id, b);
   return c.redirect(`/admin/properties/${id}?saved=1`, 303);
 });
