@@ -6,6 +6,7 @@ import {
   type PropertyFilters,
 } from '../lib/db';
 import { imageUrl, locationLabel, priceLabel } from '../lib/format';
+import { mailEnabled, sendMail } from '../lib/mail';
 import { Layout } from '../views/layout';
 import { AboutPage, ContactPage, GalleryPage, HomePage, ListPropertyPage, ListingsPage, PropertyPage } from '../views/public';
 
@@ -167,6 +168,30 @@ publicRoutes.post('/list-your-property', async (c) => {
   };
   await c.env.DB.prepare('INSERT INTO inquiries (kind, name, email, phone, subject, message, meta) VALUES (?,?,?,?,?,?,?)')
     .bind('listing', name, email, clean(b.phone, 60), `Owner wants to ${meta.wants_to === 'rent' ? 'rent out' : 'sell'}`, clean(b.message), JSON.stringify(meta)).run();
+
+  // Email the agency about the new request (sent in the background so the visitor doesn't wait).
+  const s = await getSettings(c.env.DB);
+  const to = (s.listing_notify_email || '').trim();
+  if (to && mailEnabled(c.env)) {
+    const origin = new URL(c.req.url).origin;
+    const phone = clean(b.phone, 60), message = clean(b.message);
+    const rows: [string, string][] = [
+      ['Name', name], ['Email', email], ['Phone', phone],
+      ['Wants to', meta.wants_to === 'rent' ? 'Rent it out' : 'Sell'],
+      ['Country', meta.country], ['City / area', meta.city], ['Property type', meta.type],
+      ['Asking price (USD)', meta.asking_price], ['Details', message],
+    ];
+    const esc = (v: string) => v.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
+    const filled = rows.filter(([, v]) => v);
+    c.executionCtx.waitUntil(sendMail(c.env, {
+      to,
+      replyTo: email,
+      fromName: s.site_name || 'Website',
+      subject: `New property listing request from ${name}`,
+      text: `A new "List your property" request was sent on the website.\n\n${filled.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nAll requests: ${origin}/admin/inquiries`,
+      html: `<p>A new <b>List your property</b> request was sent on the website.</p><table cellpadding="6" style="border-collapse:collapse">${filled.map(([k, v]) => `<tr><td style="color:#666;vertical-align:top">${esc(k)}</td><td style="white-space:pre-wrap">${esc(v)}</td></tr>`).join('')}</table><p><a href="${origin}/admin/inquiries">Open enquiries in the dashboard</a>. Reply to this email to answer ${esc(name)} directly.</p>`,
+    }));
+  }
   return c.redirect('/list-your-property?sent=1', 303);
 });
 
