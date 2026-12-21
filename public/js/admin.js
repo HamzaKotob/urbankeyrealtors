@@ -218,3 +218,22 @@ document.querySelectorAll('form[data-bulk]').forEach((form) => {
   });
   update();
 });
+
+// Enquiries: select all / count / enable "Delete selected".
+(() => {
+  const all = document.querySelector('[data-inq-all]');
+  if (!all) return;
+  const picks = [...document.querySelectorAll('.inq-pick')];
+  const count = document.querySelector('[data-inq-count]');
+  const del = document.querySelector('[data-inq-del]');
+  const sync = () => {
+    const n = picks.filter((p) => p.checked).length;
+    count.textContent = `${n} selected`;
+    del.disabled = n === 0;
+    all.checked = n > 0 && n === picks.length;
+    all.indeterminate = n > 0 && n < picks.length;
+  };
+  all.addEventListener('change', () => { picks.forEach((p) => { p.checked = all.checked; }); sync(); });
+  picks.forEach((p) => p.addEventListener('change', sync));
+  sync();
+})();

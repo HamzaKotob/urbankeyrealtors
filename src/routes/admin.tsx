@@ -265,6 +265,26 @@ adminRoutes.get('/inquiries', async (c) => {
   return page(c, 'Enquiries', <InquiriesPage items={items} status={status} counts={counts} />);
 });
 
+// Delete the ticked enquiries, or every enquiry in the current tab.
+adminRoutes.post('/inquiries/bulk', async (c) => {
+  const b = await c.req.parseBody({ all: true });
+  const status = String(b.status || '');
+  const back = `/admin/inquiries${status ? `?status=${encodeURIComponent(status)}` : ''}`;
+  const db = c.env.DB;
+  if (b.action === 'all') {
+    if (status === 'all') await db.prepare('DELETE FROM inquiries').run();
+    else if (['new', 'read', 'archived'].includes(status)) await db.prepare('DELETE FROM inquiries WHERE status = ?').bind(status).run();
+    else await db.prepare("DELETE FROM inquiries WHERE status != 'archived'").run();
+    return c.redirect(back, 303);
+  }
+  const ids = ([] as unknown[]).concat(b.id ?? []).map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  for (let i = 0; i < ids.length; i += 90) {
+    const chunk = ids.slice(i, i + 90);
+    await db.prepare(`DELETE FROM inquiries WHERE id IN (${chunk.map(() => '?').join(',')})`).bind(...chunk).run();
+  }
+  return c.redirect(back, 303);
+});
+
 // ---------- Members (website accounts) ----------
 adminRoutes.get('/members', async (c) => {
   const db = c.env.DB;

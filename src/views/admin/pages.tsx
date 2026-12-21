@@ -294,6 +294,16 @@ export function InquiriesPage({ items, status, counts }: { items: Inquiry[]; sta
           <a href={`/admin/inquiries${k ? `?status=${k}` : ''}`} class={status === k ? 'active' : ''}>{label}{counts[k || 'inbox'] != null && <span class="muted"> {counts[k || 'inbox']}</span>}</a>
         ))}
       </nav>
+      {items.length > 0 && (
+        <form id="inq-bulk" class="inq-bulk card" method="post" action="/admin/inquiries/bulk">
+          <input type="hidden" name="status" value={status} />
+          <label class="inq-check"><input type="checkbox" data-inq-all /> <span>Select all</span></label>
+          <span class="muted small" data-inq-count>0 selected</span>
+          <span class="spacer" />
+          <button class="b b-danger" name="action" value="selected" data-confirm-btn="Delete the selected enquiries permanently?" data-inq-del disabled>Delete selected</button>
+          <button class="b b-danger" name="action" value="all" data-confirm-btn={`Delete all ${counts[status || 'inbox'] ?? items.length} enquiries in this tab permanently? This cannot be undone.`}>Delete all in this tab</button>
+        </form>
+      )}
       <div class="inq-list">
         {items.length === 0 && <div class="card pad muted">Nothing here.</div>}
         {items.map((i) => {
@@ -301,6 +311,8 @@ export function InquiriesPage({ items, status, counts }: { items: Inquiry[]; sta
           try { meta = JSON.parse(i.meta || '{}'); } catch { /* ignore */ }
           const phoneDigits = i.phone.replace(/[^\d]/g, '');
           return (
+            <div class="inq-row">
+            <input type="checkbox" name="id" value={String(i.id)} form="inq-bulk" class="inq-pick" aria-label={`Select enquiry from ${i.name}`} />
             <details class={`card inq ${i.status === 'new' ? 'inq-new' : ''}`} id={`inq-${i.id}`} data-inq={String(i.id)} data-status={i.status}>
               <summary>
                 <span class="inq-who"><strong>{i.name}</strong>{i.status === 'new' && <b class="pill">new</b>}</span>
@@ -325,6 +337,7 @@ export function InquiriesPage({ items, status, counts }: { items: Inquiry[]; sta
                 </div>
               </div>
             </details>
+            </div>
           );
         })}
       </div>

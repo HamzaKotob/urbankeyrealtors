@@ -174,3 +174,12 @@ tr.is-selected td { background: #fbf6ea; }
 .bulk-bar .b-danger { background: #fff; }
 .linkish-dark { background: none; border: 0; color: rgba(255,255,255,.75); cursor: pointer; font: inherit; text-decoration: underline; }
 .bulk-bar select { color: #1f2a29; }
+
+/* Enquiries: select and delete */
+.inq-bulk { display: flex; align-items: center; gap: 14px; padding: 10px 16px; margin-bottom: 12px; flex-wrap: wrap; }
+.inq-bulk .spacer { flex: 1; }
+.inq-bulk button[disabled] { opacity: .45; cursor: not-allowed; }
+.inq-check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.inq-row { display: flex; align-items: flex-start; gap: 10px; }
+.inq-row > details { flex: 1; min-width: 0; }
+.inq-pick { margin-top: 18px; width: 17px; height: 17px; flex: none; cursor: pointer; }
