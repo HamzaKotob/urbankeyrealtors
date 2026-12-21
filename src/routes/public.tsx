@@ -250,10 +250,10 @@ publicRoutes.get('/sitemap.xml', async (c) => {
     c.env.DB.prepare('SELECT slug, updated_at FROM insights WHERE published = 1').all<{ slug: string; updated_at: string }>(),
   ]);
   const urls = [
-    ...['/', '/properties', '/gallery', '/about', '/contact', '/list-your-property', '/market-insights'].map((u) => `<url><loc>${origin}${u}</loc></url>`),
+    ...['/', '/properties', '/gallery', '/about', '/contact', '/list-your-property', '/blog'].map((u) => `<url><loc>${origin}${u}</loc></url>`),
     ...countries.map((co) => `<url><loc>${origin}/${co.slug}</loc></url>`),
     ...props.results.map((p) => `<url><loc>${origin}/property/${p.slug}</loc><lastmod>${p.updated_at.slice(0, 10)}</lastmod></url>`),
-    ...insights.results.map((i) => `<url><loc>${origin}/market-insights/${i.slug}</loc><lastmod>${i.updated_at.slice(0, 10)}</lastmod></url>`),
+    ...insights.results.map((i) => `<url><loc>${origin}/blog/${i.slug}</loc><lastmod>${i.updated_at.slice(0, 10)}</lastmod></url>`),
   ];
   return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`, 200, { 'content-type': 'application/xml' });
 });

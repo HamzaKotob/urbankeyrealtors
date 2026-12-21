@@ -19,7 +19,11 @@ export async function getLatestInsights(db: D1Database, limit = 3) {
 // ---------- Public pages ----------
 export const insightRoutes = new Hono<{ Bindings: Env }>();
 
-insightRoutes.get('/market-insights', async (c) => {
+// Old address of the blog.
+insightRoutes.get('/market-insights', (c) => c.redirect(`/blog${new URL(c.req.url).search}`, 301));
+insightRoutes.get('/market-insights/:slug', (c) => c.redirect(`/blog/${encodeURIComponent(c.req.param('slug'))}`, 301));
+
+insightRoutes.get('/blog', async (c) => {
   const db = c.env.DB;
   const topic = str(c.req.query('topic'), 80);
   const [s, countries, me, all] = await Promise.all([
@@ -29,13 +33,13 @@ insightRoutes.get('/market-insights', async (c) => {
   const categories = [...new Set(all.results.map((i) => i.category).filter(Boolean))];
   const items = topic ? all.results.filter((i) => i.category === topic) : all.results;
   return c.html(
-    <Layout s={s} me={me} countries={countries} path="/market-insights" title="Market insight" description="Reports, price trends and area guides for Lebanon, Cyprus and the UAE.">
+    <Layout s={s} me={me} countries={countries} path="/blog" title="Blog" description="Market news, buying guides and area guides for Lebanon, Cyprus and the UAE.">
       <InsightsPage items={items} categories={categories} category={topic} />
     </Layout>,
   );
 });
 
-insightRoutes.get('/market-insights/:slug', async (c) => {
+insightRoutes.get('/blog/:slug', async (c) => {
   const db = c.env.DB;
   const i = await db.prepare('SELECT * FROM insights WHERE slug = ? AND published = 1').bind(c.req.param('slug')).first<Insight>();
   if (!i) return c.notFound();
@@ -44,7 +48,7 @@ insightRoutes.get('/market-insights/:slug', async (c) => {
     db.prepare('SELECT * FROM insights WHERE published = 1 AND id != ? ORDER BY published_at DESC, id DESC LIMIT 3').bind(i.id).all<Insight>(),
   ]);
   return c.html(
-    <Layout s={s} me={me} countries={countries} path="/market-insights" title={i.title} description={i.excerpt || undefined} image={i.image ? imageUrl(i.image) : undefined}>
+    <Layout s={s} me={me} countries={countries} path="/blog" title={i.title} description={i.excerpt || undefined} image={i.image ? imageUrl(i.image) : undefined}>
       <InsightPage i={i} more={more.results} />
     </Layout>,
   );
@@ -52,7 +56,7 @@ insightRoutes.get('/market-insights/:slug', async (c) => {
 
 // ---------- Dashboard ----------
 async function uniqueSlug(db: D1Database, base: string, id?: number) {
-  const root = slugify(base) || 'insight';
+  const root = slugify(base) || 'article';
   for (let n = 1; ; n++) {
     const slug = n === 1 ? root : `${root}-${n}`;
     const hit = await db.prepare('SELECT id FROM insights WHERE slug = ?').bind(slug).first<{ id: number }>();
@@ -86,14 +90,14 @@ async function save(c: C, current?: Insight) {
 export function registerInsightsAdmin(app: Hono<{ Bindings: Env }>, page: PageFn) {
   app.get('/insights', async (c) => {
     const items = (await c.env.DB.prepare('SELECT * FROM insights ORDER BY published_at DESC, id DESC').all<Insight>()).results;
-    return page(c, 'Market insight', <InsightsAdminList items={items} />);
+    return page(c, 'Blog', <InsightsAdminList items={items} />);
   });
-  app.get('/insights/new', async (c) => page(c, 'Add insight', <InsightForm countries={await getCountries(c.env.DB)} />));
+  app.get('/insights/new', async (c) => page(c, 'Add article', <InsightForm countries={await getCountries(c.env.DB)} />));
   app.post('/insights/new', (c) => save(c));
   app.get('/insights/:id{[0-9]+}', async (c) => {
     const i = await c.env.DB.prepare('SELECT * FROM insights WHERE id = ?').bind(Number(c.req.param('id'))).first<Insight>();
     if (!i) return c.redirect('/admin/insights', 303);
-    return page(c, 'Edit insight', <InsightForm i={i} countries={await getCountries(c.env.DB)} />);
+    return page(c, 'Edit article', <InsightForm i={i} countries={await getCountries(c.env.DB)} />);
   });
   app.post('/insights/:id{[0-9]+}', async (c) => {
     const i = await c.env.DB.prepare('SELECT * FROM insights WHERE id = ?').bind(Number(c.req.param('id'))).first<Insight>();

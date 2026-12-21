@@ -6,11 +6,11 @@ export function InsightsAdminList({ items }: { items: Insight[] }) {
   return (
     <>
       <header class="page-head">
-        <div><h1>Market insight</h1><p class="muted">Articles shown in the Market insight section of the home page and at /market-insights. The section stays hidden on the home page until you publish one.</p></div>
-        <a class="b b-primary" href="/admin/insights/new">Add insight</a>
+        <div><h1>Blog</h1><p class="muted">Articles shown on the website's blog at /blog, with the latest three on the home page. The home-page block stays hidden until you publish one.</p></div>
+        <a class="b b-primary" href="/admin/insights/new">Add article</a>
       </header>
       <div class="inq-list">
-        {items.length === 0 && <div class="card pad muted">No insights yet. Use “Add insight” to write the first one.</div>}
+        {items.length === 0 && <div class="card pad muted">No articles yet. Use “Add article” to write the first one.</div>}
         {items.map((i) => (
           <div class="card insight-row">
             {i.image ? <img src={imageUrl(i.image)} alt="" /> : <span class="insight-thumb-empty" />}
@@ -19,9 +19,9 @@ export function InsightsAdminList({ items }: { items: Insight[] }) {
               <div class="muted small">{[i.category, i.country, i.published_at].filter(Boolean).join(' · ')}{!i.published && <b class="pill pill-muted"> hidden</b>}</div>
             </div>
             <div class="inq-actions">
-              {i.published ? <a class="b" href={`/market-insights/${i.slug}`} target="_blank" rel="noopener">View</a> : null}
+              {i.published ? <a class="b" href={`/blog/${i.slug}`} target="_blank" rel="noopener">View</a> : null}
               <a class="b" href={`/admin/insights/${i.id}`}>Edit</a>
-              <form method="post" action={`/admin/insights/${i.id}/delete`} data-confirm="Delete this insight permanently?"><button class="b b-danger">Delete</button></form>
+              <form method="post" action={`/admin/insights/${i.id}/delete`} data-confirm="Delete this article permanently?"><button class="b b-danger">Delete</button></form>
             </div>
           </div>
         ))}
@@ -35,8 +35,8 @@ export function InsightForm({ i, countries }: { i?: Insight; countries: Country[
   return (
     <>
       <header class="page-head">
-        <div><h1>{i ? 'Edit insight' : 'Add insight'}</h1><p class="muted"><a href="/admin/insights">← All insights</a></p></div>
-        {i && i.published ? <a class="b" href={`/market-insights/${i.slug}`} target="_blank" rel="noopener">View on website ↗</a> : null}
+        <div><h1>{i ? 'Edit article' : 'Add article'}</h1><p class="muted"><a href="/admin/insights">← All articles</a></p></div>
+        {i && i.published ? <a class="b" href={`/blog/${i.slug}`} target="_blank" rel="noopener">View on website ↗</a> : null}
       </header>
       <form method="post" action={i ? `/admin/insights/${i.id}` : '/admin/insights/new'} enctype="multipart/form-data" class="card pad">
         <label class="f"><span>Title *</span><input name="title" value={v('title')} required maxlength={200} /></label>
@@ -61,7 +61,7 @@ export function InsightForm({ i, countries }: { i?: Insight; countries: Country[
           <label class="f"><span>Web address</span><input name="slug" value={v('slug')} placeholder="made from the title" pattern="[a-z0-9\-]*" /></label>
         </div>
         <label class="f check"><input type="checkbox" name="published" value="1" checked={i ? !!i.published : true} /> <span>Show on the website</span></label>
-        <button class="b b-primary" type="submit">{i ? 'Save changes' : 'Publish insight'}</button>
+        <button class="b b-primary" type="submit">{i ? 'Save changes' : 'Publish article'}</button>
       </form>
     </>
   );

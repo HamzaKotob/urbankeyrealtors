@@ -353,7 +353,7 @@ adminRoutes.post('/locations/country', async (c) => {
   return c.redirect('/admin/locations?saved=1', 303);
 });
 
-const RESERVED = new Set(['admin', 'properties', 'property', 'gallery', 'about', 'contact', 'list-your-property', 'media', 'css', 'js', 'img', 'sitemap-xml', 'robots-txt', 'market-insights', 'account', 'login', 'signup']);
+const RESERVED = new Set(['admin', 'properties', 'property', 'gallery', 'about', 'contact', 'list-your-property', 'media', 'css', 'js', 'img', 'sitemap-xml', 'robots-txt', 'market-insights', 'blog', 'account', 'login', 'signup']);
 
 adminRoutes.post('/locations/country/:id{[0-9]+}', async (c) => {
   const id = Number(c.req.param('id'));
