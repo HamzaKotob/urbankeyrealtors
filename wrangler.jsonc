@@ -14,7 +14,8 @@
     }
   ],
   "vars": {
-    "ADMIN_EMAIL": "urbankey"
+    "ADMIN_EMAIL": "urbankey",
+    "MAIL_FROM": "Urban Key Realtors <no-reply@urbankeyrealtors.com>"
   }
   // Secrets (set with `npx wrangler secret put NAME`):
   //   ADMIN_PASSWORD  - password for /admin
