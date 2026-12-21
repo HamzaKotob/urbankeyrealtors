@@ -4,6 +4,8 @@ import { publicRoutes } from './routes/public';
 import { adminRoutes } from './routes/admin';
 import { getSettings, getCountries } from './lib/db';
 import { getMedia } from './lib/media';
+import { getMe } from './lib/users';
+import { accountRoutes } from './routes/account';
 import { Layout } from './views/layout';
 import { NotFoundPage } from './views/public';
 
@@ -25,13 +27,14 @@ app.get('/media/*', async (c) => {
 });
 
 app.route('/admin', adminRoutes);
+app.route('/', accountRoutes);
 app.route('/', publicRoutes);
 
 app.notFound(async (c) => {
   if (c.req.path.startsWith('/admin')) return c.text('Not found', 404);
-  const [s, countries] = await Promise.all([getSettings(c.env.DB), getCountries(c.env.DB)]);
+  const [s, countries, me] = await Promise.all([getSettings(c.env.DB), getCountries(c.env.DB), getMe(c)]);
   return c.html(
-    <Layout s={s} title="Page not found" countries={countries}>
+    <Layout s={s} me={me} title="Page not found" countries={countries}>
       <NotFoundPage />
     </Layout>,
     404,

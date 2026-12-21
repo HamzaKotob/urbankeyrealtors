@@ -325,3 +325,39 @@ p { margin: 0 0 1em; }
 }
 .facts { background: #fff; gap: 0; }
 .facts div { box-shadow: 1px 1px 0 var(--line); }
+
+/* Accounts and wishlist */
+.nav-account { display: inline-flex; align-items: center; gap: 6px; }
+.nav-account svg { fill: none; stroke: currentColor; stroke-width: 1.8; }
+.nav-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--brass); color: var(--ink); font-size: .72rem; font-weight: 600; }
+.card { position: relative; }
+.save button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; cursor: pointer; font: 600 .95rem var(--sans); color: var(--ink); }
+.save svg { fill: transparent; stroke: currentColor; stroke-width: 1.9; transition: fill .15s, transform .15s; }
+.save button:active svg { transform: scale(.85); }
+.save .is-saved { color: var(--brand-red, #c8102e); }
+.save .is-saved svg { fill: currentColor; }
+.save-card { position: absolute; top: 10px; right: 10px; z-index: 2; margin: 0; }
+.save-card button { width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, .95); box-shadow: 0 2px 8px rgba(0, 0, 0, .15); }
+.save-card button:hover { transform: scale(1.06); }
+.save-detail { margin: 10px 0 0; }
+.save-detail button { padding: .55em 1.1em; border-radius: 999px; border: 1px solid var(--line); background: #fff; }
+.save-detail button:hover { border-color: var(--pine); }
+.save-detail .is-saved { border-color: currentColor; }
+.detail-price-wrap { text-align: right; }
+.auth-wrap { max-width: 480px; }
+.auth-panel .field { margin-bottom: 14px; }
+.auth-panel .btn-block { margin-top: 6px; }
+.auth-alt { margin: 18px 0 0; text-align: center; font-size: .95rem; }
+.auth-alt + .auth-alt { margin-top: 8px; font-size: .88rem; }
+.field-hint { font-weight: 400; color: var(--muted); font-size: .8rem; }
+.notice { margin: 0 0 16px; }
+.notice-info { background: #f6efe2; color: var(--brass-ink); }
+.account-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; }
+.account-meta { margin-top: 32px; font-size: .9rem; }
+.btn-danger { background: var(--err); color: #fff; }
+.btn-danger:hover { background: #7f2222; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 999px; font-size: .92rem; box-shadow: var(--shadow); z-index: 50; }
+.toast a { color: var(--brass); margin-left: 8px; }
+@media (max-width: 760px) {
+  .detail-price-wrap { text-align: left; }
+}
