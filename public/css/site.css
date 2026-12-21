@@ -365,3 +365,11 @@ p { margin: 0 0 1em; }
 .btn-google:hover { background: #f8f9fa; border-color: #c6c9cc; }
 .auth-or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: .85rem; margin: 18px 0; }
 .auth-or::before, .auth-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.card-pick { position: absolute; left: 10px; top: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; border-radius: 999px; background: rgba(255, 255, 255, .95); box-shadow: 0 2px 8px rgba(0, 0, 0, .15); font-size: .8rem; font-weight: 600; color: var(--ink); cursor: pointer; }
+.card-pick input { width: 18px; height: 18px; accent-color: var(--pine); margin: 0; }
+.card:has(.card-pick) .tag { display: none; }
+.card:has(.card-pick input:not(:checked)) { opacity: .6; }
+.wishlist-ask { margin-top: 32px; max-width: 760px; }
+.wishlist-ask h2 { margin-top: 0; }
+.wishlist-ask-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.wishlist-ask-count { font-size: .9rem; margin: 0 0 12px; }

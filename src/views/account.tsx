@@ -80,7 +80,7 @@ export function SignupPage({ next, save = '', error, values = {}, google = false
   );
 }
 
-export function AccountPage({ s, me, items, welcome }: { s: Settings; me: Me; items: Property[]; welcome?: boolean }) {
+export function AccountPage({ s, me, items, welcome, phone = '', sent, error }: { s: Settings; me: Me; items: Property[]; welcome?: boolean; phone?: string; sent?: boolean; error?: string }) {
   const first = me.name.split(' ')[0] || 'there';
   return (
     <>
@@ -101,7 +101,41 @@ export function AccountPage({ s, me, items, welcome }: { s: Settings; me: Me; it
       <section class="section section-tight">
         <div class="wrap">
           {items.length > 0 ? (
-            <div class="grid" data-wishlist-grid>{items.map((p) => <PropertyCard p={p} s={s} />)}</div>
+            <>
+              <div class="grid" data-wishlist-grid>{items.map((p) => <PropertyCard p={p} s={s} select="wishlist-enquiry" />)}</div>
+              <div class="panel wishlist-ask" id="ask">
+                <h2>Ask an advisor about these properties</h2>
+                <p class="muted">Tick the properties you want to ask about, add a note, and send it to us or open it in WhatsApp. An advisor will reply by email or phone.</p>
+                {sent && <p class="notice notice-ok" role="status">Thank you, your message has been sent. An advisor will contact you shortly.</p>}
+                {error && <p class="notice notice-err">{error}</p>}
+                <form method="post" action="/account/enquire" id="wishlist-enquiry" data-wishlist-form>
+                  <div class="two-col">
+                    <label class="field">
+                      <span>Phone or WhatsApp</span>
+                      <input type="tel" name="phone" autocomplete="tel" value={phone} />
+                    </label>
+                    <label class="field">
+                      <span>I would like to</span>
+                      <select name="topic">
+                        <option>Arrange viewings</option>
+                        <option>Get more details and prices</option>
+                        <option>Compare these properties</option>
+                        <option>Make an offer</option>
+                      </select>
+                    </label>
+                  </div>
+                  <label class="field">
+                    <span>Message</span>
+                    <textarea name="message" rows={4} placeholder="Anything we should know, such as your budget or when you are free for a viewing."></textarea>
+                  </label>
+                  <p class="wishlist-ask-count muted" data-pick-count></p>
+                  <div class="wishlist-ask-actions">
+                    <button class="btn btn-primary" type="submit" name="via" value="email">Send to an advisor</button>
+                    {s.whatsapp && <button class="btn btn-wa" type="submit" name="via" value="whatsapp" formtarget="_blank">Send on WhatsApp</button>}
+                  </div>
+                </form>
+              </div>
+            </>
           ) : (
             <div class="empty">
               <a class="btn btn-primary" href="/properties">Browse properties</a>
