@@ -482,7 +482,7 @@ export function SettingsPage({ s }: { s: Settings }) {
           <F k="email" label="Email" type="email" />
           <F k="address" label="Office address" />
           <F k="office_hours" label="Office hours" />
-          <F k="listing_notify_email" label="Email for “List your property” requests" type="email" hint="Each new request is emailed here once email sending is set up." />
+          <F k="listing_notify_email" label="Email for website requests" type="email" hint="Every List your property request, property enquiry, contact message and wishlist “Send to an advisor” is emailed here." />
         </div>
         <h2>Social links</h2>
         <div class="row3">

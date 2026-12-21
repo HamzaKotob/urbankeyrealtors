@@ -26,3 +26,28 @@ export async function sendMail(env: Env, m: Mail): Promise<boolean> {
     return false;
   }
 }
+
+const escHtml = (v: string) => v.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
+
+/**
+ * Email a new website request to the agency's notification address (the "listing_notify_email" setting).
+ * Returns the send promise, or null when email is not set up; pass it to waitUntil so the visitor doesn't wait.
+ */
+export function notifyAgency(
+  env: Env,
+  s: Record<string, string>,
+  origin: string,
+  n: { subject: string; intro: string; rows: [string, string][]; replyTo?: string; replyName?: string },
+): Promise<boolean> | null {
+  const to = (s.listing_notify_email || '').trim();
+  if (!to || !mailEnabled(env)) return null;
+  const filled = n.rows.filter(([, v]) => v);
+  return sendMail(env, {
+    to,
+    replyTo: n.replyTo,
+    fromName: s.site_name || 'Website',
+    subject: n.subject,
+    text: `${n.intro}\n\n${filled.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nAll requests: ${origin}/admin/inquiries`,
+    html: `<p>${escHtml(n.intro)}</p><table cellpadding="6" style="border-collapse:collapse">${filled.map(([k, v]) => `<tr><td style="color:#666;vertical-align:top">${escHtml(k)}</td><td style="white-space:pre-wrap">${escHtml(v)}</td></tr>`).join('')}</table><p><a href="${origin}/admin/inquiries">Open enquiries in the dashboard</a>.${n.replyName ? ` Reply to this email to answer ${escHtml(n.replyName)} directly.` : ''}</p>`,
+  });
+}

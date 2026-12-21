@@ -5,8 +5,8 @@ import {
   getCities, getCountries, getFaqs, getFeatured, getImages, getPropertyBySlug, getRelated, getServices, getSettings, searchProperties,
   type PropertyFilters,
 } from '../lib/db';
-import { imageUrl, locationLabel, priceLabel } from '../lib/format';
-import { mailEnabled, sendMail } from '../lib/mail';
+import { imageUrl, locationLabel, priceLabel, refLabel } from '../lib/format';
+import { notifyAgency } from '../lib/mail';
 import { Layout } from '../views/layout';
 import { AboutPage, ContactPage, GalleryPage, HomePage, ListPropertyPage, ListingsPage, PropertyPage } from '../views/public';
 
@@ -92,6 +92,14 @@ publicRoutes.post('/property/:slug/inquire', async (c) => {
   if (!name || !validEmail(email)) return c.redirect(`/property/${p.slug}`, 303);
   await c.env.DB.prepare('INSERT INTO inquiries (kind, name, email, phone, message, property_id) VALUES (?,?,?,?,?,?)')
     .bind('property', name, email, clean(b.phone, 60), clean(b.message), p.id).run();
+  const origin = new URL(c.req.url).origin;
+  const mail = notifyAgency(c.env, await getSettings(c.env.DB), origin, {
+    subject: `New enquiry about ${refLabel(p)}: ${p.title}`,
+    intro: 'A visitor sent an enquiry about a property on the website.',
+    rows: [['Name', name], ['Email', email], ['Phone', clean(b.phone, 60)], ['Property', `${p.title} (ref ${refLabel(p)})`], ['Link', `${origin}/property/${p.slug}`], ['Message', clean(b.message)]],
+    replyTo: email, replyName: name,
+  });
+  if (mail) c.executionCtx.waitUntil(mail);
   return c.redirect(`/property/${p.slug}?sent=1#main`, 303);
 });
 
@@ -141,6 +149,13 @@ publicRoutes.post('/contact', async (c) => {
   }
   await c.env.DB.prepare('INSERT INTO inquiries (kind, name, email, phone, subject, message) VALUES (?,?,?,?,?,?)')
     .bind('contact', name, email, clean(b.phone, 60), clean(b.subject, 200), message).run();
+  const mail = notifyAgency(c.env, await getSettings(c.env.DB), new URL(c.req.url).origin, {
+    subject: `New contact message from ${name}${clean(b.subject, 200) ? `: ${clean(b.subject, 200)}` : ''}`,
+    intro: 'A visitor sent a message through the contact form on the website.',
+    rows: [['Name', name], ['Email', email], ['Phone', clean(b.phone, 60)], ['Subject', clean(b.subject, 200)], ['Message', message]],
+    replyTo: email, replyName: name,
+  });
+  if (mail) c.executionCtx.waitUntil(mail);
   return c.redirect('/contact?sent=1', 303);
 });
 
@@ -170,28 +185,19 @@ publicRoutes.post('/list-your-property', async (c) => {
     .bind('listing', name, email, clean(b.phone, 60), `Owner wants to ${meta.wants_to === 'rent' ? 'rent out' : 'sell'}`, clean(b.message), JSON.stringify(meta)).run();
 
   // Email the agency about the new request (sent in the background so the visitor doesn't wait).
-  const s = await getSettings(c.env.DB);
-  const to = (s.listing_notify_email || '').trim();
-  if (to && mailEnabled(c.env)) {
-    const origin = new URL(c.req.url).origin;
-    const phone = clean(b.phone, 60), message = clean(b.message);
-    const rows: [string, string][] = [
+  const phone = clean(b.phone, 60);
+  const mail = notifyAgency(c.env, await getSettings(c.env.DB), new URL(c.req.url).origin, {
+    subject: `New property listing request from ${name}`,
+    intro: 'A new "List your property" request was sent on the website.',
+    rows: [
       ['Name', name], ['Email', email], ['Phone', phone],
       ['Wants to', meta.wants_to === 'rent' ? 'Rent it out' : 'Sell'],
       ['Country', meta.country], ['City / area', meta.city], ['Property type', meta.type],
-      ['Asking price (USD)', meta.asking_price], ['Details', message],
-    ];
-    const esc = (v: string) => v.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
-    const filled = rows.filter(([, v]) => v);
-    c.executionCtx.waitUntil(sendMail(c.env, {
-      to,
-      replyTo: email,
-      fromName: s.site_name || 'Website',
-      subject: `New property listing request from ${name}`,
-      text: `A new "List your property" request was sent on the website.\n\n${filled.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nAll requests: ${origin}/admin/inquiries`,
-      html: `<p>A new <b>List your property</b> request was sent on the website.</p><table cellpadding="6" style="border-collapse:collapse">${filled.map(([k, v]) => `<tr><td style="color:#666;vertical-align:top">${esc(k)}</td><td style="white-space:pre-wrap">${esc(v)}</td></tr>`).join('')}</table><p><a href="${origin}/admin/inquiries">Open enquiries in the dashboard</a>. Reply to this email to answer ${esc(name)} directly.</p>`,
-    }));
-  }
+      ['Asking price (USD)', meta.asking_price], ['Details', clean(b.message)],
+    ],
+    replyTo: email, replyName: name,
+  });
+  if (mail) c.executionCtx.waitUntil(mail);
   return c.redirect('/list-your-property?sent=1', 303);
 });
 

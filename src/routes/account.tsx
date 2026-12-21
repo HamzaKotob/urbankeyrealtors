@@ -5,7 +5,7 @@ import { endUserSession, getMe, getWishlist, hashPassword, safeNext, startUserSe
 import { Layout } from '../views/layout';
 import { googleEnabled } from './google';
 import { AccountPage, DeleteAccountPage, ForgotPage, ForgotSentPage, LoginPage, ResetPage, SignupPage } from '../views/account';
-import { mailEnabled, sendMail } from '../lib/mail';
+import { mailEnabled, notifyAgency, sendMail } from '../lib/mail';
 import { refLabel, waLink } from '../lib/format';
 
 type C = Context<{ Bindings: Env }>;
@@ -150,6 +150,13 @@ accountRoutes.post('/account/enquire', async (c) => {
     JSON.stringify({ source: 'wishlist', sent_via: via, references: props.map((p) => refLabel(p)).join(', ') }),
   ).run();
   if (phone) await db.prepare("UPDATE users SET phone = ? WHERE id = ? AND phone = ''").bind(phone, me.id).run();
+  const mail = notifyAgency(c.env, s, origin, {
+    subject: `Wishlist enquiry from ${me.name || me.email}: ${props.length} ${props.length === 1 ? 'property' : 'properties'}`,
+    intro: via === 'whatsapp' ? 'A member asked about saved properties (they also opened WhatsApp).' : 'A member asked an advisor about properties on their wishlist.',
+    rows: [['Name', me.name || ''], ['Email', me.email], ['Phone', phone], ['Topic', topic], ['Properties', list], ['Message', note]],
+    replyTo: me.email, replyName: me.name || me.email,
+  });
+  if (mail) c.executionCtx.waitUntil(mail);
   if (via === 'whatsapp') return c.redirect(waLink(s.whatsapp, `Hello, I am ${me.name || me.email}. ${message}`), 303);
   return c.redirect('/account?sent=1#ask', 303);
 });
