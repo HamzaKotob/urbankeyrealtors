@@ -26,7 +26,7 @@ export function SaveButton({ p, variant = 'card' }: { p: Property; variant?: 'ca
   );
 }
 
-export function PropertyCard({ p, s }: { p: Property; s: Settings }) {
+export function PropertyCard({ p, s, select }: { p: Property; s: Settings; select?: string }) {
   const specs = [
     p.bedrooms != null && p.category === 'residential' ? `${p.bedrooms} bed` : null,
     p.bathrooms != null ? `${p.bathrooms} bath` : null,
@@ -48,6 +48,12 @@ export function PropertyCard({ p, s }: { p: Property; s: Settings }) {
         </div>
       </a>
       <SaveButton p={p} />
+      {select && (
+        <label class="card-pick">
+          <input type="checkbox" name="pick" value={String(p.id)} form={select} checked />
+          <span>Include in my message</span>
+        </label>
+      )}
     </article>
   );
 }

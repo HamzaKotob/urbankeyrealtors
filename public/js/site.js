@@ -119,3 +119,16 @@ document.addEventListener('submit', async (e) => {
     btn.disabled = false;
   }
 }, true);
+
+// Wishlist enquiry: show how many properties are ticked.
+const pickForm = document.querySelector('[data-wishlist-form]');
+if (pickForm) {
+  const out = pickForm.querySelector('[data-pick-count]');
+  const update = () => {
+    const n = document.querySelectorAll('input[name=pick][form="wishlist-enquiry"]:checked').length;
+    out.textContent = n ? `${n} ${n === 1 ? 'property' : 'properties'} selected.` : 'Tick at least one property above.';
+    pickForm.querySelectorAll('button[type=submit]').forEach((b) => { b.disabled = n === 0; });
+  };
+  document.addEventListener('change', (e) => { if (e.target.matches('input[name=pick]')) update(); });
+  update();
+}

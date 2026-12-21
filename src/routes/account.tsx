@@ -6,6 +6,7 @@ import { Layout } from '../views/layout';
 import { googleEnabled } from './google';
 import { AccountPage, DeleteAccountPage, ForgotPage, ForgotSentPage, LoginPage, ResetPage, SignupPage } from '../views/account';
 import { mailEnabled, sendMail } from '../lib/mail';
+import { refLabel, waLink } from '../lib/format';
 
 type C = Context<{ Bindings: Env }>;
 export const accountRoutes = new Hono<{ Bindings: Env }>();
@@ -108,12 +109,49 @@ accountRoutes.post('/logout', (c) => {
 accountRoutes.get('/account', async (c) => {
   const me = await getMe(c);
   if (!me) return c.redirect('/login?next=/account');
-  const [s, countries, items] = await Promise.all([getSettings(c.env.DB), getCountries(c.env.DB), getWishlist(c.env.DB, me.id)]);
+  const [s, countries, items, u] = await Promise.all([
+    getSettings(c.env.DB), getCountries(c.env.DB), getWishlist(c.env.DB, me.id),
+    c.env.DB.prepare('SELECT phone FROM users WHERE id = ?').bind(me.id).first<{ phone: string }>(),
+  ]);
+  const err = c.req.query('error') === 'pick' ? 'Tick at least one property to ask about.' : undefined;
   return c.html(
     <Layout s={s} me={me} countries={countries} path="/account" title="Your wishlist" noindex>
-      <AccountPage s={s} me={me} items={items} welcome={c.req.query('welcome') === '1'} />
+      <AccountPage s={s} me={me} items={items} welcome={c.req.query('welcome') === '1'} phone={u?.phone || ''} sent={c.req.query('sent') === '1'} error={err} />
     </Layout>,
   );
+});
+
+// One enquiry about several saved properties, sent to the dashboard inbox and optionally opened in WhatsApp.
+accountRoutes.post('/account/enquire', async (c) => {
+  const me = await getMe(c);
+  if (!me) return c.redirect('/login?next=/account', 303);
+  const b = await c.req.parseBody({ all: true });
+  const picks = ([] as unknown[]).concat(b.pick ?? []).map((v) => Number(v)).filter((n) => Number.isInteger(n) && me.saved.has(n)).slice(0, 50);
+  if (picks.length === 0) return c.redirect('/account?error=pick#ask', 303);
+  const db = c.env.DB;
+  const marks = picks.map(() => '?').join(',');
+  const [s, rows] = await Promise.all([
+    getSettings(db),
+    db.prepare(`SELECT id, slug, title, ref_code, price, purpose, rent_term FROM properties WHERE id IN (${marks}) AND published = 1`).bind(...picks).all<{ id: number; slug: string; title: string; ref_code: string; price: number; purpose: string; rent_term: string | null }>(),
+  ]);
+  const props = rows.results;
+  if (props.length === 0) return c.redirect('/account?error=pick#ask', 303);
+  const origin = new URL(c.req.url).origin;
+  const topic = clean(b.topic, 80) || 'Ask about these properties';
+  const note = clean(b.message, 2000);
+  const phone = clean(b.phone, 60);
+  const list = props.map((p) => `- ${p.title} (ref ${refLabel(p)}): ${origin}/property/${p.slug}`).join('\n');
+  const message = `${topic}:\n${list}${note ? `\n\n${note}` : ''}`;
+  const via = b.via === 'whatsapp' && s.whatsapp ? 'whatsapp' : 'email';
+  await db.prepare('INSERT INTO inquiries (kind, name, email, phone, subject, message, property_id, meta) VALUES (?,?,?,?,?,?,?,?)').bind(
+    'property', me.name || me.email, me.email, phone,
+    `Wishlist: ${props.length} ${props.length === 1 ? 'property' : 'properties'}`,
+    message, props.length === 1 ? props[0].id : null,
+    JSON.stringify({ source: 'wishlist', sent_via: via, references: props.map((p) => refLabel(p)).join(', ') }),
+  ).run();
+  if (phone) await db.prepare("UPDATE users SET phone = ? WHERE id = ? AND phone = ''").bind(phone, me.id).run();
+  if (via === 'whatsapp') return c.redirect(waLink(s.whatsapp, `Hello, I am ${me.name || me.email}. ${message}`), 303);
+  return c.redirect('/account?sent=1#ask', 303);
 });
 
 accountRoutes.post('/wishlist/:id{[0-9]+}', async (c) => {
