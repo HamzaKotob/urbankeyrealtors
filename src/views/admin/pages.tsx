@@ -495,7 +495,7 @@ export function SettingsPage({ s }: { s: Settings }) {
   );
 }
 
-export type Member = { id: number; name: string; email: string; phone: string; created_at: string; last_login_at: string | null; saved: { slug: string; title: string; ref: string }[] };
+export type Member = { id: number; google: number; name: string; email: string; phone: string; created_at: string; last_login_at: string | null; saved: { slug: string; title: string; ref: string }[] };
 
 export function MembersPage({ items }: { items: Member[] }) {
   return (
@@ -516,6 +516,7 @@ export function MembersPage({ items }: { items: Member[] }) {
                 <dl class="kv">
                   <dt>Email</dt><dd><a href={`mailto:${m.email}`}>{m.email}</a></dd>
                   {m.phone && <><dt>Phone</dt><dd><a href={`tel:${m.phone}`}>{m.phone}</a></dd></>}
+                  <dt>Signs in with</dt><dd>{m.google ? 'Google' : 'Email and password'}</dd>
                   {m.last_login_at && <><dt>Last sign-in</dt><dd>{fmtDate(m.last_login_at)}</dd></>}
                 </dl>
                 {m.saved.length > 0 && (
@@ -526,10 +527,6 @@ export function MembersPage({ items }: { items: Member[] }) {
                 <div class="inq-actions">
                   <a class="b" href={`mailto:${m.email}`}>Email</a>
                   {phoneDigits && <a class="b" href={`https://wa.me/${phoneDigits}`} target="_blank" rel="noopener">WhatsApp</a>}
-                  <form method="post" action={`/admin/members/${m.id}/password`} class="inline-form">
-                    <input type="text" name="password" minlength={8} required placeholder="New password" aria-label={`New password for ${m.email}`} autocomplete="off" />
-                    <button class="b">Set password</button>
-                  </form>
                   <form method="post" action={`/admin/members/${m.id}/delete`} data-confirm="Delete this member and their wishlist permanently?"><button class="b b-danger">Delete</button></form>
                 </div>
               </div>

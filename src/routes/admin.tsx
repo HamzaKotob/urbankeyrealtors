@@ -6,7 +6,6 @@ import {
   getCities, getCountries, getFaqs, getImages, getInquiries, getPropertyById, getServices, getSettings, searchProperties, slugify, uniqueSlug,
 } from '../lib/db';
 import { refLabel } from '../lib/format';
-import { hashPassword } from '../lib/users';
 import { deleteMedia, isStoredKey, putMedia } from '../lib/media';
 import { registerImportExport } from './admin-io';
 import { AdminLayout, LoginPage } from '../views/admin/layout';
@@ -270,7 +269,7 @@ adminRoutes.get('/inquiries', async (c) => {
 adminRoutes.get('/members', async (c) => {
   const db = c.env.DB;
   const [users, saved] = await db.batch([
-    db.prepare('SELECT id, name, email, phone, created_at, last_login_at FROM users ORDER BY created_at DESC, id DESC LIMIT 500'),
+    db.prepare('SELECT id, name, email, phone, created_at, last_login_at, google_sub IS NOT NULL AS google FROM users ORDER BY created_at DESC, id DESC LIMIT 500'),
     db.prepare("SELECT w.user_id, p.id, p.ref_code, p.slug, p.title FROM wishlist w JOIN properties p ON p.id = w.property_id ORDER BY w.created_at DESC"),
   ]);
   const byUser = new Map<number, Member['saved']>();
@@ -280,13 +279,6 @@ adminRoutes.get('/members', async (c) => {
   }
   const items = (users.results as Omit<Member, 'saved'>[]).map((u) => ({ ...u, saved: byUser.get(u.id) ?? [] }));
   return page(c, 'Members', <MembersPage items={items} />);
-});
-
-// For members who forgot their password: set a new one and tell them by phone or email.
-adminRoutes.post('/members/:id{[0-9]+}/password', async (c) => {
-  const password = str((await c.req.parseBody()).password, 200);
-  if (password.length >= 8) await c.env.DB.prepare('UPDATE users SET password_hash = ? WHERE id = ?').bind(await hashPassword(password), Number(c.req.param('id'))).run();
-  return c.redirect('/admin/members?saved=1', 303);
 });
 
 adminRoutes.post('/members/:id{[0-9]+}/delete', async (c) => {

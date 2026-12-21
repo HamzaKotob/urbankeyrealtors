@@ -4,6 +4,12 @@ export type Env = {
   ADMIN_EMAIL: string;
   ADMIN_PASSWORD: string;
   SESSION_SECRET: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  // Email for password resets: MAIL_FROM plus either the Cloudflare Email Service binding (EMAIL) or a Resend API key.
+  MAIL_FROM?: string;
+  EMAIL?: { send(message: { from: string | { email: string; name?: string }; to: string; subject: string; html?: string; text?: string }): Promise<unknown> };
+  RESEND_API_KEY?: string;
 };
 
 export type Settings = Record<string, string>;

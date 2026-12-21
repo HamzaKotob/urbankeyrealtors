@@ -3,7 +3,9 @@ import type { Env } from '../lib/types';
 import { getCountries, getSettings } from '../lib/db';
 import { endUserSession, getMe, getWishlist, hashPassword, safeNext, startUserSession, verifyPassword } from '../lib/users';
 import { Layout } from '../views/layout';
-import { AccountPage, DeleteAccountPage, LoginPage, SignupPage } from '../views/account';
+import { googleEnabled } from './google';
+import { AccountPage, DeleteAccountPage, ForgotPage, ForgotSentPage, LoginPage, ResetPage, SignupPage } from '../views/account';
+import { mailEnabled, sendMail } from '../lib/mail';
 
 type C = Context<{ Bindings: Env }>;
 export const accountRoutes = new Hono<{ Bindings: Env }>();
@@ -20,7 +22,7 @@ async function sameOrigin(c: C, next: Next) {
   }
   await next();
 }
-for (const path of ['/login', '/signup', '/logout', '/account/*', '/wishlist/*']) accountRoutes.use(path, sameOrigin);
+for (const path of ['/login', '/signup', '/logout', '/account/*', '/wishlist/*', '/forgot-password', '/reset-password']) accountRoutes.use(path, sameOrigin);
 
 async function render(c: C, title: string, body: unknown, status: 200 | 400 | 401 | 409 = 200) {
   const [s, countries, me] = await Promise.all([getSettings(c.env.DB), getCountries(c.env.DB), getMe(c)]);
@@ -39,10 +41,17 @@ async function savePending(db: D1Database, userId: number, v: unknown) {
 }
 
 // ---------- Sign in ----------
+const GOOGLE_ERRORS: Record<string, string> = {
+  google: 'Google sign-in did not work. Please try again.',
+  google_cancelled: 'Google sign-in was cancelled.',
+  google_email: 'Your Google account has no verified email address.',
+  google_other: 'This email is already linked to a different Google account.',
+};
+
 accountRoutes.get('/login', async (c) => {
   const next = safeNext(c.req.query('next'));
   if (await getMe(c)) return c.redirect(next);
-  return render(c, 'Sign in', <LoginPage next={next} save={clean(c.req.query('save'), 12)} />);
+  return render(c, 'Sign in', <LoginPage next={next} save={clean(c.req.query('save'), 12)} google={googleEnabled(c.env)} mail={mailEnabled(c.env)} error={GOOGLE_ERRORS[c.req.query('error') || '']} />);
 });
 
 accountRoutes.post('/login', async (c) => {
@@ -50,10 +59,11 @@ accountRoutes.post('/login', async (c) => {
   const next = safeNext(b.next), save = clean(b.save, 12);
   const email = clean(b.email).toLowerCase();
   const password = typeof b.password === 'string' ? b.password.slice(0, 200) : '';
-  const user = email ? await c.env.DB.prepare('SELECT id, password_hash FROM users WHERE email = ?').bind(email).first<{ id: number; password_hash: string }>() : null;
+  const user = email ? await c.env.DB.prepare('SELECT id, password_hash, google_sub FROM users WHERE email = ?').bind(email).first<{ id: number; password_hash: string; google_sub: string | null }>() : null;
   if (!user || !(await verifyPassword(password, user.password_hash))) {
     await new Promise((r) => setTimeout(r, 600)); // slow down guessing
-    return render(c, 'Sign in', <LoginPage next={next} save={save} email={email} error="That email and password did not match." />, 401);
+    const error = user && !user.password_hash && user.google_sub ? 'This account signs in with Google. Use the "Continue with Google" button.' : 'That email and password did not match.';
+    return render(c, 'Sign in', <LoginPage next={next} save={save} email={email} google={googleEnabled(c.env)} mail={mailEnabled(c.env)} error={error} />, 401);
   }
   await c.env.DB.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?").bind(user.id).run();
   await savePending(c.env.DB, user.id, save);
@@ -65,7 +75,7 @@ accountRoutes.post('/login', async (c) => {
 accountRoutes.get('/signup', async (c) => {
   const next = safeNext(c.req.query('next'));
   if (await getMe(c)) return c.redirect(next);
-  return render(c, 'Create an account', <SignupPage next={next} save={clean(c.req.query('save'), 12)} />);
+  return render(c, 'Create an account', <SignupPage next={next} save={clean(c.req.query('save'), 12)} google={googleEnabled(c.env)} />);
 });
 
 accountRoutes.post('/signup', async (c) => {
@@ -74,7 +84,7 @@ accountRoutes.post('/signup', async (c) => {
   if (clean(b.website)) return c.redirect('/', 303); // bot
   const values = { name: clean(b.name, 120), email: clean(b.email).toLowerCase(), phone: clean(b.phone, 60) };
   const password = typeof b.password === 'string' ? b.password : '';
-  const fail = (error: string, status: 400 | 409 = 400) => render(c, 'Create an account', <SignupPage next={next} save={save} values={values} error={error} />, status);
+  const fail = (error: string, status: 400 | 409 = 400) => render(c, 'Create an account', <SignupPage next={next} save={save} values={values} error={error} google={googleEnabled(c.env)} />, status);
   if (!values.name) return fail('Please add your name.');
   if (!validEmail(values.email)) return fail('Please enter a valid email address.');
   if (password.length < 8) return fail('Please choose a password of at least 8 characters.');
@@ -145,4 +155,81 @@ accountRoutes.post('/account/delete', async (c) => {
   }
   endUserSession(c);
   return c.redirect('/', 303);
+});
+
+// ---------- Forgot password (reset link by email) ----------
+const RESET_TTL = 60 * 60; // one hour
+
+async function sha256(s: string) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return btoa(String.fromCharCode(...new Uint8Array(d))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+
+accountRoutes.get('/forgot-password', async (c) => {
+  if (!mailEnabled(c.env)) return c.redirect('/login');
+  return render(c, 'Reset your password', <ForgotPage email={clean(c.req.query('email'))} />);
+});
+
+accountRoutes.post('/forgot-password', async (c) => {
+  if (!mailEnabled(c.env)) return c.redirect('/login', 303);
+  const b = await c.req.parseBody();
+  if (clean(b.website)) return c.redirect('/forgot-password?sent=1', 303); // bot
+  const email = clean(b.email).toLowerCase();
+  const db = c.env.DB;
+  const now = Math.floor(Date.now() / 1000);
+  const user = validEmail(email) ? await db.prepare('SELECT id, name FROM users WHERE email = ?').bind(email).first<{ id: number; name: string }>() : null;
+  // At most one email every two minutes per account.
+  const recent = user ? await db.prepare('SELECT 1 FROM password_resets WHERE user_id = ? AND created_at > ?').bind(user.id, now - 120).first() : null;
+  if (user && !recent) {
+    const raw = new Uint8Array(32);
+    crypto.getRandomValues(raw);
+    const token = btoa(String.fromCharCode(...raw)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    await db.batch([
+      db.prepare('DELETE FROM password_resets WHERE user_id = ? OR expires_at < ?').bind(user.id, now),
+      db.prepare('INSERT INTO password_resets (token_hash, user_id, expires_at, created_at) VALUES (?,?,?,?)').bind(await sha256(token), user.id, now + RESET_TTL, now),
+    ]);
+    const s = await getSettings(db);
+    const site = s.site_name || 'Urban Key Realtors';
+    const link = `${new URL(c.req.url).origin}/reset-password?token=${token}`;
+    const hello = user.name ? `Hello ${user.name.split(' ')[0]},` : 'Hello,';
+    await sendMail(c.env, {
+      to: email,
+      fromName: site,
+      subject: `Reset your ${site} password`,
+      text: `${hello}\n\nUse this link to choose a new password. It works once and expires in one hour:\n${link}\n\nIf you did not ask for this, you can ignore this email.\n\n${site}`,
+      html: `<p>${esc(hello)}</p><p>Use the button below to choose a new password. The link works once and expires in one hour.</p><p><a href="${esc(link)}" style="display:inline-block;padding:12px 20px;background:#1c3a3a;color:#fff;border-radius:999px;text-decoration:none;font-weight:600">Choose a new password</a></p><p style="color:#5b6765;font-size:13px">If the button does not work, open this link: ${esc(link)}<br>If you did not ask for this, you can ignore this email.</p><p>${esc(site)}</p>`,
+    });
+  }
+  // Same answer whether or not the email has an account.
+  return c.redirect('/forgot-password/sent', 303);
+});
+
+accountRoutes.get('/forgot-password/sent', (c) => render(c, 'Check your email', <ForgotSentPage />));
+
+async function validReset(db: D1Database, token: string) {
+  if (!/^[A-Za-z0-9_-]{30,60}$/.test(token)) return null;
+  return db.prepare('SELECT r.token_hash, r.user_id FROM password_resets r WHERE r.token_hash = ? AND r.expires_at > ?')
+    .bind(await sha256(token), Math.floor(Date.now() / 1000)).first<{ token_hash: string; user_id: number }>();
+}
+
+accountRoutes.get('/reset-password', async (c) => {
+  const token = c.req.query('token') || '';
+  const ok = await validReset(c.env.DB, token);
+  return render(c, 'Choose a new password', <ResetPage token={ok ? token : ''} />, ok ? 200 : 400);
+});
+
+accountRoutes.post('/reset-password', async (c) => {
+  const b = await c.req.parseBody();
+  const token = clean(b.token, 100);
+  const password = typeof b.password === 'string' ? b.password : '';
+  const r = await validReset(c.env.DB, token);
+  if (!r) return render(c, 'Choose a new password', <ResetPage token="" />, 400);
+  if (password.length < 8 || password.length > 200) return render(c, 'Choose a new password', <ResetPage token={token} error="Please choose a password of 8 to 200 characters." />, 400);
+  await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE users SET password_hash = ?, last_login_at = datetime('now') WHERE id = ?").bind(await hashPassword(password), r.user_id),
+    c.env.DB.prepare('DELETE FROM password_resets WHERE user_id = ?').bind(r.user_id),
+  ]);
+  await startUserSession(c, r.user_id);
+  return c.redirect('/account', 303);
 });

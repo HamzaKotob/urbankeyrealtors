@@ -14,13 +14,13 @@ A real estate agency website with an admin dashboard, built to run entirely on C
 - `/property/<name>`: photo gallery, key facts, description, features, enquiry form, WhatsApp and call buttons, similar listings
 - Country pages (`/lebanon`, `/cyprus`, `/uae`, and any country you add)
 - `/gallery`, `/about`, `/contact` (form + FAQs), `/list-your-property` (owner valuation request)
-- Visitor accounts: sign up, sign in, and a wishlist (`/account`). Tap the heart on any listing to save it; signed-out visitors are asked to sign in first and the property is saved right after
+- Visitor accounts: sign up, sign in (email and password, or Google), forgot-password reset by email, and a wishlist (`/account`). Tap the heart on any listing to save it; signed-out visitors are asked to sign in first and the property is saved right after
 - Floating WhatsApp button, mobile menu, `sitemap.xml`, `robots.txt`, social-share tags, listing structured data
 
 **Dashboard (`/admin`)**
 - Overview: listing counts and the latest enquiries
 - Properties: add, edit, delete, upload multiple photos, choose the cover photo, reorder photos, mark featured, hide or show
-- Members: everyone who signed up, their contact details and saved properties; set a new password for a member who forgot theirs, or delete an account
+- Members: everyone who signed up, their contact details and saved properties; delete an account
 - Enquiries inbox: contact form, property enquiries and owner listing requests; mark read, archive, delete, reply by email or WhatsApp
 - Locations: add or edit countries (with their page image) and cities
 - Website content: home page headline and text, about page, services, FAQs
@@ -52,6 +52,29 @@ npm run deploy
 Wrangler prints your site address (`https://urbankey-realtors.<you>.workers.dev`). The dashboard is at `/admin`.
 
 **Custom domain:** in the Cloudflare dashboard go to Workers & Pages → urbankey-realtors → Settings → Domains & Routes → Add → Custom domain, and enter e.g. `urbankeyrealtors.com` (the domain must be on your Cloudflare account).
+
+## Sign in with Google (optional)
+
+The "Continue with Google" button appears once both secrets below are set.
+
+1. Go to https://console.cloud.google.com/ → create (or pick) a project.
+2. **APIs & Services → OAuth consent screen**: choose *External*, fill in the app name, support email and logo, then publish it.
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID**, type *Web application*. Under **Authorized redirect URIs** add `https://<your site>/auth/google/callback` (one line for each address the site uses, e.g. the workers.dev address and your custom domain).
+4. Save the two values:
+
+```bash
+npx wrangler secret put GOOGLE_CLIENT_ID
+npx wrangler secret put GOOGLE_CLIENT_SECRET
+```
+
+## Password reset emails (optional)
+
+The "Forgot your password?" link appears once the site can send email. You need your own domain (e.g. urbankeyrealtors.com) and one of:
+
+- **Resend** (free up to 3,000 emails a month): sign up at resend.com, add and verify your domain, create an API key, then run `npx wrangler secret put RESEND_API_KEY`.
+- **Cloudflare Email Service**: onboard your domain under Email → Email Sending in the Cloudflare dashboard, then add `"send_email": [{ "name": "EMAIL" }]` to `wrangler.jsonc`.
+
+Then set the sender address in `wrangler.jsonc` under `vars`, e.g. `"MAIL_FROM": "no-reply@urbankeyrealtors.com"`, and deploy.
 
 ## Run it on your computer
 
