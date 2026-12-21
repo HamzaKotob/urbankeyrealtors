@@ -306,3 +306,22 @@ p { margin: 0 0 1em; }
   .listings-layout .search-grid { grid-template-columns: 1fr 1fr; }
   .listings-layout .search-grid .field:not(:has(input)) { grid-column: 1 / -1; }
 }
+
+/* Property gallery: main photo beside a grid of the other photos, at a sensible height */
+.gallery-block { grid-template-columns: 1fr; height: clamp(280px, 52vh, 500px); }
+.gallery-block.has-thumbs { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); }
+.gallery-block.no-photo { height: 240px; }
+.gallery-main { position: relative; aspect-ratio: auto; height: 100%; min-height: 0; }
+.gallery-count { position: absolute; right: 12px; bottom: 12px; background: rgba(20, 38, 36, .8); color: #fff; font-size: .8rem; font-weight: 600; padding: .3em .7em; border-radius: 999px; }
+.gallery-block .gallery-thumbs { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: calc((100% - 10px) / 2); gap: 10px; overflow-y: auto; padding: 0; height: 100%; min-height: 0; }
+.gallery-block .gallery-thumbs button { flex: none; width: 100%; height: 100%; aspect-ratio: auto; opacity: .85; border-radius: 12px; }
+.gallery-block .gallery-thumbs button.active { opacity: 1; }
+.no-photo .gallery-main img { object-fit: contain; padding: 40px; }
+@media (max-width: 760px) {
+  .gallery-block, .gallery-block.has-thumbs { grid-template-columns: 1fr; height: auto; }
+  .gallery-main { aspect-ratio: 4 / 3; height: auto; }
+  .gallery-block .gallery-thumbs { display: flex; height: auto; overflow-x: auto; }
+  .gallery-block .gallery-thumbs button { flex: 0 0 96px; height: 72px; }
+}
+.facts { background: #fff; gap: 0; }
+.facts div { box-shadow: 1px 1px 0 var(--line); }

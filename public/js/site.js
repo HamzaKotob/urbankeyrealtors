@@ -45,6 +45,8 @@ document.querySelectorAll('[data-gallery]').forEach((g) => {
     index = (i + thumbs.length) % thumbs.length;
     main.src = thumbs[index].dataset.src;
     thumbs.forEach((t, j) => t.classList.toggle('active', j === index));
+    const counter = g.querySelector('[data-gallery-count]');
+    if (counter) counter.textContent = `${index + 1} / ${thumbs.length}`;
   };
   thumbs.forEach((t, i) => t.addEventListener('click', () => show(i)));
   if (thumbs.length > 1) {

@@ -225,9 +225,10 @@ export function PropertyPage({ s, p, images, related, sent }: { s: Settings; p: 
           </div>
         </div>
       </section>
-      <section class="wrap gallery-block" data-gallery>
+      <section class={`wrap gallery-block ${gallery.length > 1 ? 'has-thumbs' : ''} ${gallery.every((g) => !g.src) ? 'no-photo' : ''}`} data-gallery>
         <div class="gallery-main">
           <img src={imageUrl(gallery[0].src)} alt={p.title} data-gallery-main />
+          {gallery.length > 1 && <span class="gallery-count" data-gallery-count>1 / {gallery.length}</span>}
         </div>
         {gallery.length > 1 && (
           <div class="gallery-thumbs">
