@@ -183,3 +183,9 @@ tr.is-selected td { background: #fbf6ea; }
 .inq-row { display: flex; align-items: flex-start; gap: 10px; }
 .inq-row > details { flex: 1; min-width: 0; }
 .inq-pick { margin-top: 18px; width: 17px; height: 17px; flex: none; cursor: pointer; }
+
+/* Market insight */
+.insight-row { display: grid; grid-template-columns: 96px 1fr auto; gap: 16px; align-items: center; padding: 12px 16px; }
+.insight-row img, .insight-thumb-empty { width: 96px; height: 60px; object-fit: cover; border-radius: 8px; background: #e8e4dc; display: block; }
+.f.check { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 700px) { .insight-row { grid-template-columns: 1fr; } }

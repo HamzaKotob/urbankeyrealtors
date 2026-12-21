@@ -1,3 +1,5 @@
+import { InsightsSection } from './insights';
+import type { Insight } from '../lib/types';
 import type { City, Country, Faq, Property, Service, Settings } from '../lib/types';
 import type { PropertyFilters } from '../lib/db';
 import { refLabel, imageUrl, lines, locationLabel, paragraphs, priceLabel, statusLabel, telLink, waLink } from '../lib/format';
@@ -25,7 +27,7 @@ function RichWithHeadings({ text }: { text: string }) {
   );
 }
 
-export function HomePage({ s, featured, countries, cities, services, counts }: { s: Settings; featured: Property[]; countries: Country[]; cities: City[]; services: Service[]; counts: Record<string, number> }) {
+export function HomePage({ s, featured, countries, cities, services, counts, insights = [] }: { s: Settings; featured: Property[]; countries: Country[]; cities: City[]; services: Service[]; counts: Record<string, number>; insights?: Insight[] }) {
   const heroImage = imageUrl(s.hero_image || '/img/hero.jpg');
   return (
     <>
@@ -102,6 +104,8 @@ export function HomePage({ s, featured, countries, cities, services, counts }: {
           </ol>
         </div>
       </section>
+
+      <InsightsSection items={insights} />
 
       <CtaBand s={s} />
     </>

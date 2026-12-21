@@ -379,3 +379,28 @@ p { margin: 0 0 1em; }
 .seg-links a { display: block; padding: .6em 1.4em; border-radius: 999px; font-weight: 600; font-size: .95rem; color: var(--muted); text-decoration: none; text-align: center; }
 .seg-links a.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
 .seg-links a:focus-visible { outline: 3px solid var(--brass); }
+
+/* Market insight */
+.insight-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; }
+.insight-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; transition: transform .2s, box-shadow .2s; }
+.insight-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+.insight-link { display: flex; flex-direction: column; height: 100%; color: inherit; text-decoration: none; }
+.insight-media { aspect-ratio: 16 / 9; background: var(--pine); overflow: hidden; }
+.insight-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.insight-noimg { display: grid; place-items: center; height: 100%; color: var(--brass); font-family: var(--serif); font-size: 1.4rem; background: linear-gradient(135deg, var(--pine), var(--pine-2)); }
+.insight-body { padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.insight-body h3 { margin: 0; font-family: var(--serif); font-size: 1.25rem; line-height: 1.3; color: var(--ink); }
+.insight-meta { margin: 0; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--brass-ink); font-weight: 600; }
+.insight-excerpt { margin: 0; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.insight-body .link-arrow { margin-top: auto; padding-top: 6px; }
+.insight-filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; }
+.insight-filter a { padding: .45em 1.1em; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--muted); font-weight: 600; font-size: .9rem; text-decoration: none; }
+.insight-filter a.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.empty-state { text-align: center; max-width: 560px; margin: 20px auto; padding: 48px 28px; background: #fff; border: 1px dashed var(--line); border-radius: var(--radius); }
+.empty-state h2 { font-family: var(--serif); margin: 0 0 10px; }
+.empty-state p { color: var(--muted); margin: 0 0 22px; }
+.insight-article .page-hero .eyebrow a { color: inherit; }
+.insight-cover { width: 100%; border-radius: var(--radius); margin: 28px 0 8px; display: block; }
+.insight-text { padding-bottom: 64px; font-size: 1.06rem; }
+.insight-text h2 { font-family: var(--serif); margin: 1.6em 0 .4em; }
+.insight-text p { margin: 0 0 1.1em; }

@@ -25,6 +25,7 @@ export function Layout({ s, title, description, image, path = '/', children, cou
   const nav = [
     { href: '/properties', label: 'Properties' },
     { href: '/gallery', label: 'Gallery' },
+    { href: '/market-insights', label: 'Market insight' },
     { href: '/about', label: 'About us' },
     { href: '/list-your-property', label: 'List your property' },
   ];
@@ -85,6 +86,7 @@ export function Layout({ s, title, description, image, path = '/', children, cou
               <a href="/properties?purpose=rent">For rent</a>
               <a href="/properties?status=offplan">Off-plan</a>
               <a href="/gallery">Gallery</a>
+              <a href="/market-insights">Market insight</a>
             </div>
             <div>
               <h3>Countries</h3>

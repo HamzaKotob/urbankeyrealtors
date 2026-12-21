@@ -6,6 +6,7 @@ import { getSettings, getCountries } from './lib/db';
 import { getMedia } from './lib/media';
 import { getMe } from './lib/users';
 import { accountRoutes } from './routes/account';
+import { insightRoutes } from './routes/insights';
 import { googleRoutes } from './routes/google';
 import { Layout } from './views/layout';
 import { NotFoundPage } from './views/public';
@@ -30,6 +31,7 @@ app.get('/media/*', async (c) => {
 app.route('/admin', adminRoutes);
 app.route('/', googleRoutes);
 app.route('/', accountRoutes);
+app.route('/', insightRoutes);
 app.route('/', publicRoutes);
 
 app.notFound(async (c) => {

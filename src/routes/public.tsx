@@ -7,6 +7,7 @@ import {
 } from '../lib/db';
 import { imageUrl, locationLabel, priceLabel, refLabel } from '../lib/format';
 import { notifyAgency } from '../lib/mail';
+import { getLatestInsights } from './insights';
 import { Layout } from '../views/layout';
 import { AboutPage, ContactPage, GalleryPage, HomePage, ListPropertyPage, ListingsPage, PropertyPage } from '../views/public';
 
@@ -41,10 +42,11 @@ publicRoutes.get('/', async (c) => {
     getServices(db),
     db.prepare('SELECT c.slug, COUNT(p.id) AS n FROM countries c LEFT JOIN properties p ON p.country_id = c.id AND p.published = 1 GROUP BY c.id').all<{ slug: string; n: number }>(),
   ]);
+  const insights = await getLatestInsights(db, 3).catch(() => []);
   const counts = Object.fromEntries(countRows.results.map((r) => [r.slug, r.n]));
   return c.html(
     <Layout s={s} me={me} countries={countries} path="/" overlayHeader image={featured[0] ? imageUrl(featured[0].cover_image) : undefined}>
-      <HomePage s={s} featured={featured} countries={countries} cities={cities} services={services} counts={counts} />
+      <HomePage s={s} featured={featured} countries={countries} cities={cities} services={services} counts={counts} insights={insights} />
     </Layout>,
   );
 });
@@ -242,14 +244,16 @@ publicRoutes.get('/robots.txt', (c) => {
 
 publicRoutes.get('/sitemap.xml', async (c) => {
   const origin = new URL(c.req.url).origin;
-  const [countries, props] = await Promise.all([
+  const [countries, props, insights] = await Promise.all([
     getCountries(c.env.DB),
     c.env.DB.prepare('SELECT slug, updated_at FROM properties WHERE published = 1').all<{ slug: string; updated_at: string }>(),
+    c.env.DB.prepare('SELECT slug, updated_at FROM insights WHERE published = 1').all<{ slug: string; updated_at: string }>(),
   ]);
   const urls = [
-    ...['/', '/properties', '/gallery', '/about', '/contact', '/list-your-property'].map((u) => `<url><loc>${origin}${u}</loc></url>`),
+    ...['/', '/properties', '/gallery', '/about', '/contact', '/list-your-property', '/market-insights'].map((u) => `<url><loc>${origin}${u}</loc></url>`),
     ...countries.map((co) => `<url><loc>${origin}/${co.slug}</loc></url>`),
     ...props.results.map((p) => `<url><loc>${origin}/property/${p.slug}</loc><lastmod>${p.updated_at.slice(0, 10)}</lastmod></url>`),
+    ...insights.results.map((i) => `<url><loc>${origin}/market-insights/${i.slug}</loc><lastmod>${i.updated_at.slice(0, 10)}</lastmod></url>`),
   ];
   return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`, 200, { 'content-type': 'application/xml' });
 });

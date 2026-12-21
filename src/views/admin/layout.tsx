@@ -6,6 +6,7 @@ const NAV = [
   { href: '/admin/properties', label: 'Properties', icon: 'M4 21V8l8-5 8 5v13M9 21v-6h6v6' },
   { href: '/admin/inquiries', label: 'Enquiries', icon: 'M4 5h16v12H8l-4 4z' },
   { href: '/admin/members', label: 'Members', icon: 'M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6M21 19v-1a4 4 0 0 0-3-3.9M16 4.1a3 3 0 0 1 0 5.8' },
+  { href: '/admin/insights', label: 'Market insight', icon: 'M4 19h16M6 16l4-5 3 3 5-7' },
   { href: '/admin/locations', label: 'Locations', icon: 'M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12zM12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4' },
   { href: '/admin/content', label: 'Website content', icon: 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5' },
   { href: '/admin/settings', label: 'Settings', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12h2M3 12h2M12 3v2M12 19v2M17 7l1.5-1.5M5.5 18.5 7 17M17 17l1.5 1.5M5.5 5.5 7 7' },

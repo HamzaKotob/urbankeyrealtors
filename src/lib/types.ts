@@ -66,3 +66,9 @@ export type Faq = { id: number; question: string; answer: string; sort: number }
 export type Service = { id: number; title: string; body: string; sort: number };
 
 export const PROPERTY_TYPES = ['Apartment', 'Villa', 'Townhouse', 'Chalet', 'Penthouse', 'Land', 'Building', 'Office', 'Shop', 'Showroom', 'Warehouse'];
+
+export type Insight = {
+  id: number; slug: string; title: string; category: string; country: string; excerpt: string; body: string;
+  image: string; published: number; published_at: string; created_at: string; updated_at: string;
+};
+export const INSIGHT_CATEGORIES = ['Market report', 'Price trends', 'Area guide', 'Investment', 'Buying guide', 'News'];

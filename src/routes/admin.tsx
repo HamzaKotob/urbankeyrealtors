@@ -8,6 +8,7 @@ import {
 import { refLabel } from '../lib/format';
 import { deleteMedia, isStoredKey, putMedia } from '../lib/media';
 import { registerImportExport } from './admin-io';
+import { registerInsightsAdmin } from './insights';
 import { AdminLayout, LoginPage } from '../views/admin/layout';
 import { ContentPage, InquiriesPage, MembersPage, type Member, LocationsPage, Overview, PropertiesList, PropertyForm, SettingsPage } from '../views/admin/pages';
 
@@ -62,6 +63,7 @@ adminRoutes.use('*', async (c, next) => {
 });
 
 registerImportExport(adminRoutes, page);
+registerInsightsAdmin(adminRoutes, page);
 
 // ---------- Overview ----------
 adminRoutes.get('/', async (c) => {
@@ -351,7 +353,7 @@ adminRoutes.post('/locations/country', async (c) => {
   return c.redirect('/admin/locations?saved=1', 303);
 });
 
-const RESERVED = new Set(['admin', 'properties', 'property', 'gallery', 'about', 'contact', 'list-your-property', 'media', 'css', 'js', 'img', 'sitemap-xml', 'robots-txt']);
+const RESERVED = new Set(['admin', 'properties', 'property', 'gallery', 'about', 'contact', 'list-your-property', 'media', 'css', 'js', 'img', 'sitemap-xml', 'robots-txt', 'market-insights', 'account', 'login', 'signup']);
 
 adminRoutes.post('/locations/country/:id{[0-9]+}', async (c) => {
   const id = Number(c.req.param('id'));
