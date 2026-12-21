@@ -2,6 +2,29 @@ import type { City, Country, Property, Settings } from '../lib/types';
 import { PROPERTY_TYPES } from '../lib/types';
 import type { PropertyFilters } from '../lib/db';
 import { imageUrl, locationLabel, priceLabel, statusLabel } from '../lib/format';
+import { createContext, useContext } from 'hono/jsx';
+import type { Me } from '../lib/users';
+
+/** The signed-in visitor, provided by Layout so cards can show saved properties. */
+export const MeContext = createContext<Me | null>(null);
+
+const HEART = 'M12 20.5s-7.5-4.6-9.3-9.3C1.5 8 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 2.9 1.3-1.8 2.9-2.9 4.9-2.9 3.5 0 5.6 3.5 4.4 6.7-1.8 4.7-9.3 9.3-9.3 9.3Z';
+
+/** Heart toggle. Works as a plain form post, and site.js upgrades it to save without reloading. */
+export function SaveButton({ p, variant = 'card' }: { p: Property; variant?: 'card' | 'detail' }) {
+  const me = useContext(MeContext);
+  const saved = !!me?.saved.has(p.id);
+  const label = saved ? 'Remove from wishlist' : 'Save to wishlist';
+  return (
+    <form method="post" action={`/wishlist/${p.id}`} class={`save save-${variant}`} data-save>
+      <input type="hidden" name="op" value={saved ? 'remove' : 'add'} />
+      <button type="submit" class={saved ? 'is-saved' : undefined} aria-pressed={saved ? 'true' : 'false'} aria-label={variant === 'card' ? `${label}: ${p.title}` : undefined} title={label}>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d={HEART} /></svg>
+        {variant === 'detail' && <span data-save-label>{saved ? 'Saved' : 'Save'}</span>}
+      </button>
+    </form>
+  );
+}
 
 export function PropertyCard({ p, s }: { p: Property; s: Settings }) {
   const specs = [
@@ -24,6 +47,7 @@ export function PropertyCard({ p, s }: { p: Property; s: Settings }) {
           <p class="card-specs">{specs.join(' · ')}</p>
         </div>
       </a>
+      <SaveButton p={p} />
     </article>
   );
 }

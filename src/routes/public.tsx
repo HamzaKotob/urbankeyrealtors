@@ -1,4 +1,5 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
+import { getMe } from '../lib/users';
 import type { Env } from '../lib/types';
 import {
   getCities, getCountries, getFaqs, getFeatured, getImages, getPropertyBySlug, getRelated, getServices, getSettings, searchProperties,
@@ -22,9 +23,9 @@ function readFilters(url: string): PropertyFilters {
   return f;
 }
 
-async function base(env: Env) {
-  const [s, countries] = await Promise.all([getSettings(env.DB), getCountries(env.DB)]);
-  return { s, countries };
+async function base(c: Context<{ Bindings: Env }>) {
+  const [s, countries, me] = await Promise.all([getSettings(c.env.DB), getCountries(c.env.DB), getMe(c)]);
+  return { s, countries, me };
 }
 
 const clean = (v: unknown, max = 2000) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -32,8 +33,8 @@ const validEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 
 publicRoutes.get('/', async (c) => {
   const db = c.env.DB;
-  const [{ s, countries }, cities, featured, services, countRows] = await Promise.all([
-    base(c.env),
+  const [{ s, countries, me }, cities, featured, services, countRows] = await Promise.all([
+    base(c),
     getCities(db),
     getFeatured(db, 6),
     getServices(db),
@@ -41,7 +42,7 @@ publicRoutes.get('/', async (c) => {
   ]);
   const counts = Object.fromEntries(countRows.results.map((r) => [r.slug, r.n]));
   return c.html(
-    <Layout s={s} countries={countries} path="/" overlayHeader image={featured[0] ? imageUrl(featured[0].cover_image) : undefined}>
+    <Layout s={s} me={me} countries={countries} path="/" overlayHeader image={featured[0] ? imageUrl(featured[0].cover_image) : undefined}>
       <HomePage s={s} featured={featured} countries={countries} cities={cities} services={services} counts={counts} />
     </Layout>,
   );
@@ -49,10 +50,10 @@ publicRoutes.get('/', async (c) => {
 
 publicRoutes.get('/properties', async (c) => {
   const f = readFilters(c.req.url);
-  const [{ s, countries }, cities, result] = await Promise.all([base(c.env), getCities(c.env.DB), searchProperties(c.env.DB, f)]);
+  const [{ s, countries, me }, cities, result] = await Promise.all([base(c), getCities(c.env.DB), searchProperties(c.env.DB, f)]);
   const heading = f.purpose === 'sale' ? 'Properties for sale' : f.purpose === 'rent' ? 'Properties for rent' : f.status === 'offplan' || f.term === 'offplan' ? 'Off-plan projects' : 'Find your next property';
   return c.html(
-    <Layout s={s} countries={countries} path="/properties" title={heading}>
+    <Layout s={s} me={me} countries={countries} path="/properties" title={heading}>
       <ListingsPage s={s} f={f} result={result} countries={countries} cities={cities} heading={heading} intro="Filter by buying or renting, ready or off-plan, monthly or yearly rent, residential or commercial, country, city, price and bedrooms." />
     </Layout>,
   );
@@ -62,7 +63,7 @@ publicRoutes.get('/property/:slug', async (c) => {
   const db = c.env.DB;
   const p = await getPropertyBySlug(db, c.req.param('slug'));
   if (!p || !p.published) return c.notFound();
-  const [{ s, countries }, images, related] = await Promise.all([base(c.env), getImages(db, p.id), getRelated(db, p)]);
+  const [{ s, countries, me }, images, related] = await Promise.all([base(c), getImages(db, p.id), getRelated(db, p)]);
   const sent = new URL(c.req.url).searchParams.get('sent') === '1';
   const ld = {
     '@context': 'https://schema.org',
@@ -74,7 +75,7 @@ publicRoutes.get('/property/:slug', async (c) => {
     offers: { '@type': 'Offer', price: p.price, priceCurrency: 'USD' },
   };
   return c.html(
-    <Layout s={s} countries={countries} path="/properties" title={p.title} description={`${priceLabel(p, s)} · ${locationLabel(p)}. ${p.description.slice(0, 140)}`} image={new URL(imageUrl(p.cover_image), c.req.url).toString()}>
+    <Layout s={s} me={me} countries={countries} path="/properties" title={p.title} description={`${priceLabel(p, s)} · ${locationLabel(p)}. ${p.description.slice(0, 140)}`} image={new URL(imageUrl(p.cover_image), c.req.url).toString()}>
       <PropertyPage s={s} p={p} images={images} related={related} sent={sent} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
     </Layout>,
@@ -94,31 +95,31 @@ publicRoutes.post('/property/:slug/inquire', async (c) => {
 });
 
 publicRoutes.get('/gallery', async (c) => {
-  const [{ s, countries }, rows] = await Promise.all([
-    base(c.env),
+  const [{ s, countries, me }, rows] = await Promise.all([
+    base(c),
     c.env.DB.prepare('SELECT i.src, p.slug, p.title FROM property_images i JOIN properties p ON p.id = i.property_id WHERE p.published = 1 ORDER BY p.featured DESC, p.created_at DESC, i.sort LIMIT 120').all<{ src: string; slug: string; title: string }>(),
   ]);
   return c.html(
-    <Layout s={s} countries={countries} path="/gallery" title="Gallery">
+    <Layout s={s} me={me} countries={countries} path="/gallery" title="Gallery">
       <GalleryPage items={rows.results} />
     </Layout>,
   );
 });
 
 publicRoutes.get('/about', async (c) => {
-  const [{ s, countries }, services] = await Promise.all([base(c.env), getServices(c.env.DB)]);
+  const [{ s, countries, me }, services] = await Promise.all([base(c), getServices(c.env.DB)]);
   return c.html(
-    <Layout s={s} countries={countries} path="/about" title="About us" description={s.about_title}>
+    <Layout s={s} me={me} countries={countries} path="/about" title="About us" description={s.about_title}>
       <AboutPage s={s} services={services} />
     </Layout>,
   );
 });
 
 publicRoutes.get('/contact', async (c) => {
-  const [{ s, countries }, faqs] = await Promise.all([base(c.env), getFaqs(c.env.DB)]);
+  const [{ s, countries, me }, faqs] = await Promise.all([base(c), getFaqs(c.env.DB)]);
   const sent = new URL(c.req.url).searchParams.get('sent') === '1';
   return c.html(
-    <Layout s={s} countries={countries} path="/contact" title="Contact us">
+    <Layout s={s} me={me} countries={countries} path="/contact" title="Contact us">
       <ContactPage s={s} faqs={faqs} sent={sent} />
     </Layout>,
   );
@@ -129,9 +130,9 @@ publicRoutes.post('/contact', async (c) => {
   if (clean(b.website)) return c.redirect('/contact?sent=1', 303);
   const name = clean(b.name, 120), email = clean(b.email, 200), message = clean(b.message);
   if (!name || !validEmail(email) || !message) {
-    const [{ s, countries }, faqs] = await Promise.all([base(c.env), getFaqs(c.env.DB)]);
+    const [{ s, countries, me }, faqs] = await Promise.all([base(c), getFaqs(c.env.DB)]);
     return c.html(
-      <Layout s={s} countries={countries} path="/contact" title="Contact us">
+      <Layout s={s} me={me} countries={countries} path="/contact" title="Contact us">
         <ContactPage s={s} faqs={faqs} error="Please add your name, a valid email and a message." />
       </Layout>,
       400,
@@ -143,10 +144,10 @@ publicRoutes.post('/contact', async (c) => {
 });
 
 publicRoutes.get('/list-your-property', async (c) => {
-  const { s, countries } = await base(c.env);
+  const { s, countries, me } = await base(c);
   const sent = new URL(c.req.url).searchParams.get('sent') === '1';
   return c.html(
-    <Layout s={s} countries={countries} path="/list-your-property" title="List your property">
+    <Layout s={s} me={me} countries={countries} path="/list-your-property" title="List your property">
       <ListPropertyPage s={s} countries={countries} sent={sent} />
     </Layout>,
   );
@@ -191,13 +192,13 @@ publicRoutes.get('/sitemap.xml', async (c) => {
 // Country landing pages: /lebanon, /cyprus, /uae ...
 publicRoutes.get('/:country{[a-z0-9-]+}', async (c) => {
   const slug = c.req.param('country');
-  const { s, countries } = await base(c.env);
+  const { s, countries, me } = await base(c);
   const country = countries.find((co) => co.slug === slug);
   if (!country) return c.notFound();
   const f = { ...readFilters(c.req.url), country: slug };
   const [cities, result] = await Promise.all([getCities(c.env.DB), searchProperties(c.env.DB, f)]);
   return c.html(
-    <Layout s={s} countries={countries} path={`/${slug}`} title={`Property in ${country.name}`} description={country.blurb}>
+    <Layout s={s} me={me} countries={countries} path={`/${slug}`} title={`Property in ${country.name}`} description={country.blurb}>
       <ListingsPage s={s} f={f} result={result} countries={countries} cities={cities} heading={`Property in ${country.name}`} intro={country.blurb} base={`/${slug}`} />
     </Layout>,
   );

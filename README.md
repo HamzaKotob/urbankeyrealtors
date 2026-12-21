@@ -14,11 +14,13 @@ A real estate agency website with an admin dashboard, built to run entirely on C
 - `/property/<name>`: photo gallery, key facts, description, features, enquiry form, WhatsApp and call buttons, similar listings
 - Country pages (`/lebanon`, `/cyprus`, `/uae`, and any country you add)
 - `/gallery`, `/about`, `/contact` (form + FAQs), `/list-your-property` (owner valuation request)
+- Visitor accounts: sign up, sign in, and a wishlist (`/account`). Tap the heart on any listing to save it; signed-out visitors are asked to sign in first and the property is saved right after
 - Floating WhatsApp button, mobile menu, `sitemap.xml`, `robots.txt`, social-share tags, listing structured data
 
 **Dashboard (`/admin`)**
 - Overview: listing counts and the latest enquiries
 - Properties: add, edit, delete, upload multiple photos, choose the cover photo, reorder photos, mark featured, hide or show
+- Members: everyone who signed up, their contact details and saved properties; set a new password for a member who forgot theirs, or delete an account
 - Enquiries inbox: contact form, property enquiries and owner listing requests; mark read, archive, delete, reply by email or WhatsApp
 - Locations: add or edit countries (with their page image) and cities
 - Website content: home page headline and text, about page, services, FAQs
@@ -79,4 +81,5 @@ seed/seed.sql            sample content
 - Sample listing photos link to Unsplash. Replace them with your own photos from the dashboard.
 - Contact details in the sample content are placeholders. Set the real ones in Dashboard → Settings.
 - Forms have a hidden spam trap. If spam becomes a problem, add Cloudflare Turnstile.
-- Sign-in uses one admin account set through secrets. Change the password any time with `npx wrangler secret put ADMIN_PASSWORD`.
+- Visitor passwords are hashed (PBKDF2, 100,000 rounds) and sessions are signed with `SESSION_SECRET`. After pulling this change, run `npm run db:migrate` once to add the accounts tables.
+- Dashboard sign-in uses one admin account set through secrets. Change the password any time with `npx wrangler secret put ADMIN_PASSWORD`.

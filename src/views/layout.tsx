@@ -1,6 +1,8 @@
 import type { Child } from 'hono/jsx';
 import type { Settings } from '../lib/types';
 import { telLink, waLink } from '../lib/format';
+import type { Me } from '../lib/users';
+import { MeContext } from './components';
 
 type LayoutProps = {
   s: Settings;
@@ -11,9 +13,11 @@ type LayoutProps = {
   children: Child;
   countries?: { slug: string; name: string }[];
   overlayHeader?: boolean;
+  me?: Me | null;
+  noindex?: boolean;
 };
 
-export function Layout({ s, title, description, image, path = '/', children, countries = [], overlayHeader = false }: LayoutProps) {
+export function Layout({ s, title, description, image, path = '/', children, countries = [], overlayHeader = false, me = null, noindex = false }: LayoutProps) {
   const site = s.site_name || 'Real Estate';
   const fullTitle = title ? `${title} | ${site}` : `${site}: ${s.tagline || ''}`;
   const desc = description || s.tagline || '';
@@ -30,6 +34,7 @@ export function Layout({ s, title, description, image, path = '/', children, cou
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{fullTitle}</title>
         <meta name="description" content={desc} />
+        {noindex && <meta name="robots" content="noindex" />}
         <meta property="og:title" content={fullTitle} />
         <meta property="og:description" content={desc} />
         {image && <meta property="og:image" content={image} />}
@@ -42,7 +47,7 @@ export function Layout({ s, title, description, image, path = '/', children, cou
         <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
         <link rel="stylesheet" href="/css/site.css" />
       </head>
-      <body class={overlayHeader ? 'has-hero' : undefined}>
+      <body class={overlayHeader ? 'has-hero' : undefined} data-signed-in={me ? '1' : undefined}>
         <a class="skip" href="#main">Skip to content</a>
         <header class="site-header" data-header>
           <div class="wrap header-row">
@@ -55,11 +60,15 @@ export function Layout({ s, title, description, image, path = '/', children, cou
               {nav.map((n) => (
                 <a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>{n.label}</a>
               ))}
+              <a href={me ? '/account' : '/login'} class="nav-account" aria-current={path.startsWith('/account') ? 'page' : undefined}>
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.3C1.5 8 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 2.9 1.3-1.8 2.9-2.9 4.9-2.9 3.5 0 5.6 3.5 4.4 6.7-1.8 4.7-9.3 9.3-9.3 9.3Z" /></svg>
+                {me ? <>Wishlist <b class="nav-count" data-wishlist-count hidden={me.saved.size === 0}>{me.saved.size}</b></> : 'Sign in'}
+              </a>
               <a href="/contact" class="btn btn-small">Contact us</a>
             </nav>
           </div>
         </header>
-        <main id="main">{children}</main>
+        <main id="main"><MeContext.Provider value={me}>{children}</MeContext.Provider></main>
         <footer class="site-footer">
           <div class="wrap footer-grid">
             <div>

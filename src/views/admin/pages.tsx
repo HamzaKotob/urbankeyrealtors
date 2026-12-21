@@ -494,3 +494,49 @@ export function SettingsPage({ s }: { s: Settings }) {
     </>
   );
 }
+
+export type Member = { id: number; name: string; email: string; phone: string; created_at: string; last_login_at: string | null; saved: { slug: string; title: string; ref: string }[] };
+
+export function MembersPage({ items }: { items: Member[] }) {
+  return (
+    <>
+      <header class="page-head"><div><h1>Members</h1><p class="muted">Visitors who created an account on the website, and the properties on their wishlist.</p></div></header>
+      <div class="inq-list">
+        {items.length === 0 && <div class="card pad muted">No one has signed up yet.</div>}
+        {items.map((m) => {
+          const phoneDigits = m.phone.replace(/[^\d]/g, '');
+          return (
+            <details class="card inq">
+              <summary>
+                <span class="inq-who"><strong>{m.name || m.email}</strong></span>
+                <span class="inq-what">{m.saved.length} saved {m.saved.length === 1 ? 'property' : 'properties'}</span>
+                <span class="muted small">Joined {fmtDate(m.created_at)}</span>
+              </summary>
+              <div class="inq-body">
+                <dl class="kv">
+                  <dt>Email</dt><dd><a href={`mailto:${m.email}`}>{m.email}</a></dd>
+                  {m.phone && <><dt>Phone</dt><dd><a href={`tel:${m.phone}`}>{m.phone}</a></dd></>}
+                  {m.last_login_at && <><dt>Last sign-in</dt><dd>{fmtDate(m.last_login_at)}</dd></>}
+                </dl>
+                {m.saved.length > 0 && (
+                  <ul class="msg">
+                    {m.saved.map((p) => <li><a href={`/property/${p.slug}`} target="_blank" rel="noopener">{p.title}</a> <span class="muted small">{p.ref}</span></li>)}
+                  </ul>
+                )}
+                <div class="inq-actions">
+                  <a class="b" href={`mailto:${m.email}`}>Email</a>
+                  {phoneDigits && <a class="b" href={`https://wa.me/${phoneDigits}`} target="_blank" rel="noopener">WhatsApp</a>}
+                  <form method="post" action={`/admin/members/${m.id}/password`} class="inline-form">
+                    <input type="text" name="password" minlength={8} required placeholder="New password" aria-label={`New password for ${m.email}`} autocomplete="off" />
+                    <button class="b">Set password</button>
+                  </form>
+                  <form method="post" action={`/admin/members/${m.id}/delete`} data-confirm="Delete this member and their wishlist permanently?"><button class="b b-danger">Delete</button></form>
+                </div>
+              </div>
+            </details>
+          );
+        })}
+      </div>
+    </>
+  );
+}

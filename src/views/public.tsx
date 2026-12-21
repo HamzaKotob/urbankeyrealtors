@@ -1,7 +1,8 @@
 import type { City, Country, Faq, Property, Service, Settings } from '../lib/types';
 import type { PropertyFilters } from '../lib/db';
 import { refLabel, imageUrl, lines, locationLabel, paragraphs, priceLabel, statusLabel, telLink, waLink } from '../lib/format';
-import { Field, Honeypot, PropertyCard, SearchPanel } from './components';
+import { useContext } from 'hono/jsx';
+import { Field, Honeypot, MeContext, PropertyCard, SaveButton, SearchPanel } from './components';
 
 
 function RichWithHeadings({ text }: { text: string }) {
@@ -205,6 +206,7 @@ export function PropertyPage({ s, p, images, related, sent }: { s: Settings; p: 
     ['Floor area', p.size_m2 ? `${p.size_m2.toLocaleString('en-US')} m²` : null],
     ['Reference', refLabel(p)],
   ];
+  const me = useContext(MeContext);
   const waText = `Hello, I am interested in "${p.title}" (ref ${refLabel(p)}).`;
   return (
     <>
@@ -221,7 +223,10 @@ export function PropertyPage({ s, p, images, related, sent }: { s: Settings; p: 
               <h1>{p.title}</h1>
               <p class="card-loc">{locationLabel(p)}</p>
             </div>
-            <p class="detail-price">{priceLabel(p, s)}</p>
+            <div class="detail-price-wrap">
+              <p class="detail-price">{priceLabel(p, s)}</p>
+              <SaveButton p={p} variant="detail" />
+            </div>
           </div>
         </div>
       </section>
@@ -264,8 +269,8 @@ export function PropertyPage({ s, p, images, related, sent }: { s: Settings; p: 
                 <p class="notice notice-ok">Thank you. An advisor will contact you shortly.</p>
               ) : (
                 <form method="post" action={`/property/${p.slug}/inquire`}>
-                  <Field label="Name" name="name" required autocomplete="name" />
-                  <Field label="Email" name="email" type="email" required autocomplete="email" />
+                  <Field label="Name" name="name" required autocomplete="name" value={me?.name} />
+                  <Field label="Email" name="email" type="email" required autocomplete="email" value={me?.email} />
                   <Field label="Phone or WhatsApp" name="phone" type="tel" autocomplete="tel" />
                   <label class="field">
                     <span>Message</span>

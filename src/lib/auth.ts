@@ -5,13 +5,13 @@ import type { Env } from './types';
 const COOKIE = 'uk_admin';
 const MAX_AGE = 60 * 60 * 24 * 7;
 
-async function hmac(secret: string, data: string) {
+export async function hmac(secret: string, data: string) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data));
   return btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function safeEqual(a: string, b: string) {
+export function safeEqual(a: string, b: string) {
   if (a.length !== b.length) return false;
   let r = 0;
   for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
@@ -48,7 +48,7 @@ export async function isLoggedIn(c: Context<{ Bindings: Env }>) {
   const parts = v.split('.');
   if (parts.length !== 3) return false;
   const [who, exp, sig] = parts;
-  if (Number(exp) < Date.now() / 1000) return false;
+  if (who !== 'admin' || Number(exp) < Date.now() / 1000) return false;
   return safeEqual(sig, await hmac(c.env.SESSION_SECRET, `${who}.${exp}`));
 }
 

@@ -76,3 +76,46 @@ if (header && hero && document.body.classList.contains('has-hero')) {
   window.addEventListener('resize', update);
   update();
 }
+
+// Wishlist hearts: save or remove without reloading the page.
+const HEART_LABELS = { true: 'Remove from wishlist', false: 'Save to wishlist' };
+let toastTimer;
+const toast = (html) => {
+  let t = document.querySelector('.toast');
+  if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); }
+  t.innerHTML = html;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.remove(), 3500);
+};
+document.addEventListener('submit', async (e) => {
+  const form = e.target.closest('[data-save]');
+  if (!form) return;
+  e.preventDefault();
+  const btn = form.querySelector('button');
+  btn.disabled = true;
+  try {
+    const res = await fetch(form.getAttribute('action'), { method: 'POST', body: new FormData(form), headers: { accept: 'application/json' } });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && data.login) { location.href = data.login; return; }
+    if (!res.ok) throw new Error('save failed');
+    // Update every heart for this property on the page.
+    document.querySelectorAll(`[data-save][action="${form.getAttribute('action')}"]`).forEach((f) => {
+      const b = f.querySelector('button');
+      b.classList.toggle('is-saved', data.saved);
+      b.setAttribute('aria-pressed', String(data.saved));
+      b.title = HEART_LABELS[data.saved];
+      if (b.hasAttribute('aria-label')) b.setAttribute('aria-label', b.getAttribute('aria-label').replace(/^[^:]+/, HEART_LABELS[data.saved]));
+      f.querySelector('input[name=op]').value = data.saved ? 'remove' : 'add';
+      const label = f.querySelector('[data-save-label]');
+      if (label) label.textContent = data.saved ? 'Saved' : 'Save';
+    });
+    const count = document.querySelector('[data-wishlist-count]');
+    if (count) { count.textContent = data.count; count.hidden = data.count === 0; }
+    if (!data.saved && document.querySelector('[data-wishlist-grid]')) form.closest('.card')?.remove();
+    toast(data.saved ? 'Saved to your wishlist. <a href="/account">View wishlist</a>' : 'Removed from your wishlist.');
+  } catch {
+    form.submit();
+  } finally {
+    btn.disabled = false;
+  }
+}, true);
