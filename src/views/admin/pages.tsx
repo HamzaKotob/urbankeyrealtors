@@ -487,6 +487,10 @@ export function SettingsPage({ s }: { s: Settings }) {
           <F k="currency_symbol" label="Currency symbol" hint="Shown before prices, e.g. $ or €" />
         </div>
         <label class="f f-wide"><span>Tagline</span><input name="tagline" value={s.tagline || ''} /><small>Used in the footer and for search engines.</small></label>
+        <h2>Google and search engines</h2>
+        <label class="f f-wide"><span>Home page title in Google</span><input name="seo_title" value={s.seo_title || ''} maxlength={70} placeholder={`${s.site_name || 'Urban Key Realtors'} | Real estate in Lebanon, Cyprus and the UAE`} /><small>Leave empty to use the suggested title. Up to about 60 characters.</small></label>
+        <label class="f f-wide"><span>Home page description in Google</span><textarea name="seo_description" rows={2} maxlength={300} placeholder="Real estate agency in Lebanon, Cyprus and the UAE. Apartments, villas, offices and off-plan projects for sale and rent.">{s.seo_description || ''}</textarea><small>Leave empty to use the suggested text. About 150 characters works best.</small></label>
+        <label class="f f-wide"><span>Google Search Console verification code</span><input name="google_site_verification" value={s.google_site_verification || ''} placeholder='Paste the code or the whole <meta name="google-site-verification" …> tag' /><small>Only needed if you verify the site in Search Console with the “HTML tag” method.</small></label>
         <h2>Contact</h2>
         <div class="row3">
           <F k="phone_primary" label="Main phone" />

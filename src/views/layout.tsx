@@ -20,8 +20,8 @@ type LayoutProps = {
 
 export function Layout({ s, title, description, image, path = '/', children, countries = [], overlayHeader = false, me = null, noindex = false }: LayoutProps) {
   const site = s.site_name || 'Real Estate';
-  const fullTitle = title ? `${title} | ${site}` : `${site}: ${s.tagline || ''}`;
-  const desc = description || s.tagline || '';
+  const fullTitle = title ? `${title} | ${site}` : s.seo_title || `${site} | Real estate in Lebanon, Cyprus and the UAE`;
+  const desc = description || s.seo_description || `${site} is a real estate agency in Lebanon, Cyprus and the UAE. Browse apartments, villas, offices and off-plan projects for sale and rent, with one advisor from viewing to signature.`;
   const nav = [
     { href: '/properties', label: 'Properties' },
     { href: '/gallery', label: 'Gallery' },
@@ -41,6 +41,8 @@ export function Layout({ s, title, description, image, path = '/', children, cou
         <meta property="og:description" content={desc} />
         {image && <meta property="og:image" content={image} />}
         <meta property="og:type" content="website" />
+        <meta property="og:site_name" content={site} />
+        {s.google_site_verification && <meta name="google-site-verification" content={s.google_site_verification.replace(/^.*content="([^"]+)".*$/s, '$1').trim()} />}
         <link rel="icon" href="/img/favicon.png" type="image/png" />
         <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
         <meta name="theme-color" content="#142624" />

@@ -47,6 +47,17 @@ publicRoutes.get('/', async (c) => {
   return c.html(
     <Layout s={s} me={me} countries={countries} path="/" overlayHeader image={featured[0] ? imageUrl(featured[0].cover_image) : undefined}>
       <HomePage s={s} featured={featured} countries={countries} cities={cities} services={services} counts={counts} insights={insights} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+        '@context': 'https://schema.org', '@type': 'RealEstateAgent',
+        name: s.site_name, url: c.env.SITE_URL || new URL(c.req.url).origin,
+        logo: `${c.env.SITE_URL || new URL(c.req.url).origin}/img/logo-large.png`,
+        image: `${c.env.SITE_URL || new URL(c.req.url).origin}/img/hero.jpg`,
+        description: s.seo_description || s.tagline,
+        telephone: s.phone_primary || undefined, email: s.email || undefined,
+        address: s.address ? { '@type': 'PostalAddress', streetAddress: s.address } : undefined,
+        areaServed: countries.map((co) => co.name),
+        sameAs: [s.instagram, s.facebook, s.linkedin].filter(Boolean),
+      }).replace(/</g, '\\u003c') }} />
     </Layout>,
   );
 });
@@ -238,12 +249,13 @@ publicRoutes.post('/list-your-property', async (c) => {
 });
 
 publicRoutes.get('/robots.txt', (c) => {
-  const origin = new URL(c.req.url).origin;
-  return c.text(`User-agent: *\nDisallow: /admin\nSitemap: ${origin}/sitemap.xml\n`);
+  const origin = c.env.SITE_URL?.replace(/\/$/, '') || new URL(c.req.url).origin;
+  if (new URL(c.req.url).hostname.endsWith('.workers.dev')) return c.text('User-agent: *\nDisallow: /\n');
+  return c.text(`User-agent: *\nDisallow: /admin\nDisallow: /account\nDisallow: /login\nDisallow: /signup\nDisallow: /wishlist\nSitemap: ${origin}/sitemap.xml\n`);
 });
 
 publicRoutes.get('/sitemap.xml', async (c) => {
-  const origin = new URL(c.req.url).origin;
+  const origin = c.env.SITE_URL?.replace(/\/$/, '') || new URL(c.req.url).origin;
   const [countries, props, insights] = await Promise.all([
     getCountries(c.env.DB),
     c.env.DB.prepare('SELECT slug, updated_at FROM properties WHERE published = 1').all<{ slug: string; updated_at: string }>(),

@@ -411,7 +411,7 @@ adminRoutes.get('/settings', async (c) => {
 });
 
 const SETTING_KEYS = new Set([
-  'site_name', 'tagline', 'hero_image', 'currency_symbol', 'phone_primary', 'phone_secondary', 'whatsapp', 'email', 'address', 'office_hours', 'listing_notify_email',
+  'site_name', 'tagline', 'seo_title', 'seo_description', 'google_site_verification', 'hero_image', 'currency_symbol', 'phone_primary', 'phone_secondary', 'whatsapp', 'email', 'address', 'office_hours', 'listing_notify_email',
   'instagram', 'facebook', 'linkedin', 'hero_eyebrow', 'hero_title', 'hero_subtitle', 'cta_title', 'cta_body', 'about_title', 'about_body',
 ]);
 const URL_KEYS = new Set(['instagram', 'facebook', 'linkedin']);

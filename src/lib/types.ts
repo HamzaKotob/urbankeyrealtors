@@ -8,6 +8,7 @@ export type Env = {
   GOOGLE_CLIENT_SECRET?: string;
   // Email for password resets: MAIL_FROM plus either the Cloudflare Email Service binding (EMAIL) or a Resend API key.
   MAIL_FROM?: string;
+  SITE_URL?: string;
   EMAIL?: { send(message: { from: string | { email: string; name?: string }; to: string; subject: string; html?: string; text?: string }): Promise<unknown> };
   RESEND_API_KEY?: string;
 };

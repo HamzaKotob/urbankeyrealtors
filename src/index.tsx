@@ -22,6 +22,13 @@ app.use('*', async (c, next) => {
     return c.redirect(url.toString(), 301);
   }
   await next();
+  // Search engines: the workers.dev test address is never indexed, and every page names its address on the main domain.
+  try {
+    if (url.hostname.endsWith('.workers.dev')) c.res.headers.set('X-Robots-Tag', 'noindex');
+    else if (c.env.SITE_URL && c.req.method === 'GET' && c.res.status === 200 && (c.res.headers.get('content-type') || '').includes('text/html') && !url.pathname.startsWith('/admin')) {
+      c.res.headers.set('Link', `<${c.env.SITE_URL.replace(/\/$/, '')}${url.pathname}>; rel="canonical"`);
+    }
+  } catch { /* some cached responses have read-only headers */ }
 });
 
 // Uploaded photos stored in D1. Keys are unique, so browsers and Cloudflare's edge can cache them forever.

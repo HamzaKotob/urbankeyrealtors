@@ -15,7 +15,9 @@
   ],
   "vars": {
     "ADMIN_EMAIL": "urbankey",
-    "MAIL_FROM": "no-reply@urbankeyrealtors.com"
+    "MAIL_FROM": "no-reply@urbankeyrealtors.com",
+    // Main address of the site, used for canonical links, the sitemap and robots.txt.
+    "SITE_URL": "https://urbankeyrealtors.com"
   }
   // Secrets (set with `npx wrangler secret put NAME`):
   //   ADMIN_PASSWORD  - password for /admin
