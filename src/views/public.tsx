@@ -33,7 +33,7 @@ export function HomePage({ s, featured, countries, cities, services, counts, ins
     <>
       <section class="hero" data-hero>
         <picture class="hero-bg">
-          {heroImage === '/img/hero.jpg' && <source media="(max-width: 760px)" srcset="/img/hero-small.jpg" />}
+          {heroImage === '/img/hero.jpg' && <source media="(max-width: 760px)" srcset="/img/hero-mobile.jpg" />}
           <img src={heroImage} alt="" fetchpriority="high" />
         </picture>
         <div class="wrap hero-inner">

@@ -71,7 +71,11 @@ document.querySelectorAll('img').forEach((img) => {
 const header = document.querySelector('[data-header]');
 const hero = document.querySelector('[data-hero]');
 if (header && hero && document.body.classList.contains('has-hero')) {
-  const update = () => header.classList.toggle('is-solid', window.scrollY > hero.offsetHeight - header.offsetHeight - 40);
+  const inner = hero.querySelector('.hero-inner');
+  const narrow = window.matchMedia('(max-width: 760px)');
+  // On phones the photo only fills the top band (the search form sits below it on a solid colour), so turn solid after the band.
+  const edge = () => (narrow.matches && inner ? inner.offsetTop + inner.offsetHeight : hero.offsetHeight);
+  const update = () => header.classList.toggle('is-solid', window.scrollY > edge() - header.offsetHeight - 40);
   window.addEventListener('scroll', update, { passive: true });
   window.addEventListener('resize', update);
   update();

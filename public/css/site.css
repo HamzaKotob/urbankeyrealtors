@@ -404,3 +404,14 @@ p { margin: 0 0 1em; }
 .insight-text { padding-bottom: 64px; font-size: 1.06rem; }
 .insight-text h2 { font-family: var(--serif); margin: 1.6em 0 .4em; }
 .insight-text p { margin: 0 0 1.1em; }
+
+/* Mobile hero: the photo fills a tall band at the top, the text sits on it, and the search form follows below on a solid colour. */
+@media (max-width: 760px) {
+  .hero { --band: min(86svh, 720px); padding: 0 0 32px; justify-content: flex-start; }
+  .hero-bg, .hero-bg img { bottom: auto; height: var(--band); object-position: 50% 40%; }
+  .hero::before { bottom: auto; height: var(--band); background:
+    linear-gradient(180deg, rgba(12, 22, 21, .55) 0%, rgba(12, 22, 21, 0) 22%, rgba(12, 22, 21, 0) 42%, rgba(12, 22, 21, .82) 88%, var(--ink) 100%); }
+  .hero .hero-inner { min-height: var(--band); display: flex; flex-direction: column; justify-content: flex-end; padding-top: 110px; padding-bottom: 8px; margin-bottom: 20px; }
+  .hero h1 { font-size: 2.3rem; }
+  .hero .lede { font-size: 1rem; margin-bottom: 0; }
+}
