@@ -13,6 +13,17 @@ import { NotFoundPage } from './views/public';
 
 const app = new Hono<{ Bindings: Env }>();
 
+// www.urbankeyrealtors.com (and http://) go to the main address, so links shared with or without www all work.
+app.use('*', async (c, next) => {
+  const url = new URL(c.req.url);
+  if (url.hostname.startsWith('www.') || (url.protocol === 'http:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1')) {
+    url.hostname = url.hostname.replace(/^www\./, '');
+    url.protocol = 'https:';
+    return c.redirect(url.toString(), 301);
+  }
+  await next();
+});
+
 // Uploaded photos stored in D1. Keys are unique, so browsers and Cloudflare's edge can cache them forever.
 app.get('/media/*', async (c) => {
   const key = decodeURIComponent(c.req.path.slice('/media/'.length));
