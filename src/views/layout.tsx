@@ -43,7 +43,8 @@ export function Layout({ s, title, description, image, path = '/', children, cou
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content={site} />
         {s.google_site_verification && <meta name="google-site-verification" content={s.google_site_verification.replace(/^.*content="([^"]+)".*$/s, '$1').trim()} />}
-        <link rel="icon" href="/img/favicon.png" type="image/png" />
+        <link rel="icon" href="/favicon.ico" sizes="48x48" />
+        <link rel="icon" href="/img/favicon.png" type="image/png" sizes="192x192" />
         <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
         <meta name="theme-color" content="#142624" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
