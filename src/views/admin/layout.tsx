@@ -20,7 +20,8 @@ export function AdminLayout({ title, path, children, siteName, newCount = 0, fla
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="robots" content="noindex" />
         <title>{title} · {siteName} dashboard</title>
-        <link rel="icon" href="/img/favicon.png" type="image/png" />
+        <link rel="icon" href="/favicon.ico" sizes="48x48" />
+        <link rel="icon" href="/img/favicon.png" type="image/png" sizes="192x192" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
         <link rel="stylesheet" href={`/css/admin.css?v=${ASSET_VERSION}`} />
@@ -65,7 +66,8 @@ export function LoginPage({ siteName, error, configured }: { siteName: string; e
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="robots" content="noindex" />
         <title>Sign in · {siteName}</title>
-        <link rel="icon" href="/img/favicon.png" type="image/png" />
+        <link rel="icon" href="/favicon.ico" sizes="48x48" />
+        <link rel="icon" href="/img/favicon.png" type="image/png" sizes="192x192" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
         <link rel="stylesheet" href={`/css/admin.css?v=${ASSET_VERSION}`} />
       </head>
